@@ -208,6 +208,58 @@ via paru/yay if `wal` is missing), `--enable-remote-control`, `--restore`,
   and missing-`wal` errors all pass); not yet run with real pywal16 /
   kitty on a Nyarch machine.
 
+## export-pywal-firefox-theme.py
+
+Export pywal16 colors to a static Firefox theme (`.xpi`), so Firefox
+loads the colors natively at startup — no extension, daemon, or Python
+spawn in the path, and no flash of the default theme while Pywalfox
+fetches.
+
+It reads `~/.cache/wal/colors.json` (pywal16 format, also what KDE
+Material You Colors writes with "Apply to Pywal") and builds a
+`manifest.json` (MV2, `theme` + `dark_theme` with the same colors, so
+the chosen mode stays put regardless of the OS color scheme) using the
+same palette → browser-color mapping as Pywalfox's default dark/light
+templates — including the extended colors 16/18/19 computed with
+Pywalfox's `changeLuminance`. The `.xpi` is just that manifest zipped
+at the root. The version auto-bumps from the current time, so Firefox
+accepts reinstalling over the previous build.
+
+### Usage
+
+```bash
+chmod +x export-pywal-firefox-theme.py
+./export-pywal-firefox-theme.py -o ~/pywal-theme.xpi
+./export-pywal-firefox-theme.py --light -o ~/pywal-theme-light.xpi
+./export-pywal-firefox-theme.py --dry-run   # print manifest.json, write nothing
+./export-pywal-firefox-theme.py --manifest-only -o ~/pywal-theme   # manifest.json for about:debugging testing
+```
+
+Options: `--colors <path>`, `--mode dark|light` (`--light` shorthand),
+`--name`, `--id` (keep stable across regenerations, default
+`pywal-theme@dh6k.local`), `--version`, `--manifest-only`, `--dry-run`.
+
+### Install
+
+The `.xpi` is unsigned, so permanent install only works on Developer
+Edition / Nightly / ESR:
+
+1. `about:config` → `xpinstall.signatures.required` = `false`
+2. `about:addons` → gear icon → Install Add-on From File → pick the `.xpi`
+3. Disable Pywalfox while the static theme is active — its next fetch /
+   `pywalfox update` would overwrite the static theme via the Theme API.
+
+### Notes
+
+- A static theme is a snapshot: it does not follow `colors.json`.
+  Re-run the script on every wallpaper change.
+- It only colors the browser UI. Pywalfox extras — DuckDuckGo theme,
+  Dark Reader integration, extension pages, userChrome/userContent CSS —
+  are not part of a static theme.
+- Verified on the VM only, with a sample `colors.json` (dark:
+  `frame #110020`, `toolbar`/`tab_selected #260048`; light:
+  `frame #dcd3dc`); not yet installed in a real Firefox.
+
 ## install-misans.sh
 
 Install MiSans (Xiaomi HyperOS font, downloaded from
