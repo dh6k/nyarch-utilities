@@ -517,6 +517,93 @@ Bash version, same logic, for machines without fish:
   assets under the same tag. Flag the AUR package out-of-date if it
   404s again.
 
+## install-ayugram-obs.fish
+
+Install AyuGram Desktop from maintainer ZhangHua's OBS repo — the fix
+when the AUR `-bin` package breaks after a system library bump.
+
+### Root cause
+
+`ayugram-desktop-bin` 7.0.9-5 is a prebuilt binary linked against
+`libjxl.so.0.12`. Arch bumped `libjxl` to 0.13.0-1 on 2026-11-20, so
+only `libjxl.so.0.13` exists and the binary dies at load time:
+
+```
+AyuGram: error while loading shared libraries: libjxl.so.0.12:
+cannot open shared object file: No such file or directory
+```
+
+Plasma only shows the generic
+"Launching AyuGram Desktop (Failed) / Could not activate remote peer
+'com.ayugram.desktop': unit failed" — the account and messages are
+fine, the binary just cannot load. Do NOT fix it with a symlink
+(`libjxl.so.0.12 -> libjxl.so.0.13`): a SONAME bump can hide an ABI
+change, and the next rebuild would silently break again.
+
+### What it does
+
+1. Refuses to run unless the machine is Nyarch / Arch-based
+   (`/etc/arch-release` or `ID_LIKE` containing `arch`) — no apt,
+   no dnf, this script is pacman-only
+2. Adds repo `[home_ZhangHua_Arch]` to `/etc/pacman.conf`
+   (idempotent, timestamped backup first; appended at the END of the
+   file so official repos still win for packages the OBS repo also
+   carries, e.g. chromium)
+3. Downloads the OBS key to a file and runs
+   `pacman-key --add` + `--lsign-key` — the key is deliberately NOT
+   stored in a fish variable: fish splits command output into lines,
+   so a key held in a variable loses its newlines and gpg rejects it
+   with "no valid OpenPGP data found" (hit live 2026-11-20)
+4. Removes the conflicting `ayugram-desktop-bin` if present
+5. Installs `sudo pacman -Sy home_ZhangHua_Arch/ayugram-desktop`
+   (7.2.9-3, 59 MiB, built 2026-11-20 against current system libs —
+   newer than the broken `-bin` 7.0.9-5)
+6. Verifies with `pacman -Q` and `ldd /usr/bin/AyuGram | grep libjxl`
+   (fails if any library is still "not found")
+
+Chaotic-AUR does not help here: it only carries
+`ayugram-desktop-git`, not this stable build. Building the AUR
+`ayugram-desktop` from source also works (it links against libjxl
+0.13), but it is a heavy Telegram-Desktop-fork build — the OBS
+prebuilt is the fast path.
+
+### Usage (fish)
+
+```fish
+fish install-ayugram-obs.fish
+fish install-ayugram-obs.fish --dry-run   # print what it would do, change nothing
+fish install-ayugram-obs.fish --check     # report repo / package / libjxl state, change nothing
+fish install-ayugram-obs.fish --uninstall # remove the package + the repo section
+fish install-ayugram-obs.fish --pacman-conf /tmp/pacman.conf  # test against another pacman.conf
+```
+
+If pacman reports a locked database (`/var/lib/pacman/db.lck`), the
+script stops and does NOT delete the lock itself: check
+`ps aux | grep '[p]acman'` first, and only remove the lock by hand
+when no pacman/yay/paru process is actually running.
+
+### Verified
+
+- 2026-11-20: OBS repo listing confirms
+  `ayugram-desktop-7.2.9-3-x86_64.pkg.tar.zst` (59 MiB,
+  20-Nov-2026 11:19) at
+  `download.opensuse.org/repositories/home:/ZhangHua/Arch/x86_64/`
+- 2026-11-20 (VM, fish 4.9.3 static binary + stubbed `pacman` /
+  `pacman-key`): `--help` exits 0, unknown option exits 1,
+  `--check` on a non-Arch machine exits 1 with the Arch-only
+  message; `--check` / `--dry-run` / `--uninstall --dry-run`
+  with a fake `pacman.conf` all exit 0 and print the right steps
+  (repo-present path skips re-adding; the `sed` range for
+  uninstall removes exactly the repo section, leaving `[core]` /
+  `[extra]` intact); the real OBS key downloads and its
+  fingerprint extracts cleanly (`45401AE6E25A4E2E416F2F124E10FBA7F75604AA`).
+  One live bug was caught by the stub run: `repo_present` first
+  read `$pacman_conf` directly, but a fish function cannot see a
+  `set -l` variable from outside, so `grep` got no file, read
+  stdin and hung — fixed by passing the path as `$argv[1]`.
+  Not yet run on a real Nyarch machine — run `--dry-run` first
+  there, then the real install.
+
 ## set-fastfetch-logo.fish
 
 Point fastfetch's logo at an image without losing the image later.
