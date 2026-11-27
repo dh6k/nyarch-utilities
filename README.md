@@ -293,8 +293,13 @@ anyway.
   `html[data-ag-theme-mode="dark"] body` — so v3 declares the same
   variables on higher-specificity selectors and also overrides the
   theme's hardcoded surfaces (composer, selected sidebar row,
-  markdown). Turning the theme OFF restores the native Appearance
-  colors instead, which is the fallback if this still does not take.
+  markdown). v3 recolored the sidebar, the conversation and the send
+  button; v4 additionally overrides the settings panel's own
+  `--ag-s-*` variables (the dark palette hardcodes them in
+  `45-settings-ui.css`, e.g. `--ag-s-primary: #2C67C5`) and paints
+  the settings right pane and the main content body directly.
+  Turning the theme OFF restores the native Appearance colors
+  instead, which is the fallback if this still does not take.
   BetterGravity is NOT used here: its installer detected 2.12.2
   against the real 2.35.1 and patched the wrong place.
 

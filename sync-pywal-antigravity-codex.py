@@ -32,6 +32,17 @@ Why the CSS is written this way (learned 2026-11-27, the hard way):
   "dark"] body[data-agy-theme].dark`, specificity 0,4,2), and also
   overrides the theme's hardcoded surfaces (composer tray/card,
   selected sidebar row, markdown text) that no variable reaches.
+- v4 (full review 2026-11-27): v3 recolored the sidebar, the
+  conversation and the send button, but the Settings dialog, the Codex
+  panel and the Customizations page stayed charcoal. Those surfaces
+  use the settings panel's own `--ag-s-*` variables, which the Codex
+  dark palette hardcodes in core/styles/45-settings-ui.css (e.g.
+  `--ag-s-primary: #2C67C5`, `--ag-s-surface: #2B2B2B`) instead of
+  reading the theme variables -- so v4 overrides `--ag-s-*` on the
+  settings pane elements and paints the settings right pane and the
+  main content body directly. The Customizations page may still stay
+  dark if it renders in a separate webview/iframe the daemon does
+  not inject into -- unverified.
 
 This script writes both override paths, preserving other keys in
 user/config.json:
@@ -243,6 +254,42 @@ body[data-agy-theme].dark .agy-sidebar-row[data-selected="true"],
 
 :is(html[data-ag-theme-mode="dark"] body, body.dark, body.theme-dark) :is([data-markdown-root], [data-testid="user-message-content"], .select-text, .prose, .markdown) :is(h1, h2, h3, h4, h5, h6, strong, b) {{
   color: {fg} !important;
+}}
+
+/* Settings panel surfaces: the Codex dark palette hardcodes its own
+   --ag-s-* variables in 45-settings-ui.css (e.g. --ag-s-primary
+   #2C67C5, --ag-s-surface #2B2B2B) instead of reading the theme
+   variables above, so they need their own override on the pane
+   elements themselves. */
+html[data-ag-preset][data-ag-theme-mode="dark"] body[data-agy-theme].dark :is(#ag-settings-nav-wrap, #ag-settings-pane, #ag-settings-model-menu, #ag-settings-effort-menu, #ag-settings-font-menu) {{
+  --ag-s-bg: {bg} !important;
+  --ag-s-sidebar: {base} !important;
+  --ag-s-selected: {raised} !important;
+  --ag-s-hover: {rgba(fg, 0.06)} !important;
+  --ag-s-card: {raised} !important;
+  --ag-s-surface: {tray} !important;
+  --ag-s-border: {rgba(fg, 0.09)} !important;
+  --ag-s-hairline: {rgba(fg, 0.07)} !important;
+  --ag-s-fg: {fg} !important;
+  --ag-s-fg-2: {fg} !important;
+  --ag-s-fg-3: {muted_fg} !important;
+  --ag-s-primary: {accent} !important;
+  --ag-s-focus: {accent2} !important;
+  --ag-s-switch-off: {rgba(fg, 0.25)} !important;
+  --ag-s-ok: {c["color2"]} !important;
+  --ag-s-warn: {c["color3"]} !important;
+  --ag-s-err: {c["color1"]} !important;
+  --ag-s-seg-bg: {tray} !important;
+  --ag-s-seg-active: {raised} !important;
+  --ag-s-chip-bg: {raised} !important;
+  --ag-s-badge-bg: {raised} !important;
+}}
+
+/* Page backgrounds the variables do not reach: the settings modal's
+   right pane and the main content body (conversation, Customizations
+   page) keep the app's own charcoal unless painted directly. */
+html[data-ag-preset][data-ag-theme-mode="dark"] body[data-agy-theme].dark :is([data-ag-settings-right-pane="1"], [data-testid="settings-sidebar"], [data-main-content-body], [data-side-panel-body]) {{
+  background-color: {bg} !important;
 }}
 """
     OUT.write_text(css)
