@@ -299,12 +299,16 @@ anyway.
   `45-settings-ui.css`, e.g. `--ag-s-primary: #2C67C5`) and paints
   the settings right pane and the main content body directly,
   which fixed the Settings dialog. v5 paints the page sheet/shell
-  containers (Automations, Customizations) directly; if those two
-  pages still stay charcoal, they render in a frame the daemon
-  never injects into, and turning the theme OFF is the only
-  perfect state. Turning the theme OFF restores the native
-  Appearance colors instead, which is the fallback if this still
-  does not take.
+  containers (Automations, Customizations) directly -- tested
+  2026-11-27, those two pages still stay charcoal: they render in
+  a frame the daemon never injects into, so the Codex route has a
+  hard ceiling and cannot match the native theme everywhere.
+  Recommended setup: turn the theme toggle OFF and use the native
+  script below, with `install-pywal-antigravity-hook.fish` (run
+  once) wiring it to KDE Material You Colors' `on_change_hook` so
+  every wallpaper change pops a notification with the 3 values to
+  paste. Turning the theme OFF restores the native Appearance
+  colors.
   BetterGravity is NOT used here: its installer detected 2.12.2
   against the real 2.35.1 and patched the wrong place.
 
