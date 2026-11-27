@@ -40,9 +40,17 @@ Why the CSS is written this way (learned 2026-11-27, the hard way):
   `--ag-s-primary: #2C67C5`, `--ag-s-surface: #2B2B2B`) instead of
   reading the theme variables -- so v4 overrides `--ag-s-*` on the
   settings pane elements and paints the settings right pane and the
-  main content body directly. The Customizations page may still stay
-  dark if it renders in a separate webview/iframe the daemon does
-  not inject into -- unverified.
+  main content body directly. v4 fixed the Settings dialog; the
+  Automations/Customizations pages stayed charcoal.
+- v5: the daemon only injects into the main page target and
+  `plugin://swarm--` iframes (core/daemon/cdp-bridge.mjs); other
+  frames never see custom.css, and the repo has no rule at all for
+  the pages' container. Last targeted try: paint the sheet/shell
+  containers (`.agy-sheet[data-sheet-inset]`, `.agy-inset-shell`,
+  `main`) directly. If v5 still leaves those two pages charcoal,
+  they render in a frame custom.css cannot reach and the Codex route
+  has a hard ceiling -- toggle OFF + native Appearance is then the
+  only perfect state.
 
 This script writes both override paths, preserving other keys in
 user/config.json:
@@ -289,6 +297,13 @@ html[data-ag-preset][data-ag-theme-mode="dark"] body[data-agy-theme].dark :is(#a
    right pane and the main content body (conversation, Customizations
    page) keep the app's own charcoal unless painted directly. */
 html[data-ag-preset][data-ag-theme-mode="dark"] body[data-agy-theme].dark :is([data-ag-settings-right-pane="1"], [data-testid="settings-sidebar"], [data-main-content-body], [data-side-panel-body]) {{
+  background-color: {bg} !important;
+}}
+
+/* Page sheet/shell (Automations, Customizations): the app paints
+   these itself and no codex rule covers them, so paint the sheet
+   containers directly. */
+html[data-ag-preset][data-ag-theme-mode="dark"] body[data-agy-theme].dark :is(.agy-sheet[data-sheet-inset], .agy-inset-shell, main) {{
   background-color: {bg} !important;
 }}
 """
