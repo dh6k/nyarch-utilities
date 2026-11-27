@@ -297,9 +297,14 @@ anyway.
   button; v4 additionally overrides the settings panel's own
   `--ag-s-*` variables (the dark palette hardcodes them in
   `45-settings-ui.css`, e.g. `--ag-s-primary: #2C67C5`) and paints
-  the settings right pane and the main content body directly.
-  Turning the theme OFF restores the native Appearance colors
-  instead, which is the fallback if this still does not take.
+  the settings right pane and the main content body directly,
+  which fixed the Settings dialog. v5 paints the page sheet/shell
+  containers (Automations, Customizations) directly; if those two
+  pages still stay charcoal, they render in a frame the daemon
+  never injects into, and turning the theme OFF is the only
+  perfect state. Turning the theme OFF restores the native
+  Appearance colors instead, which is the fallback if this still
+  does not take.
   BetterGravity is NOT used here: its installer detected 2.12.2
   against the real 2.35.1 and patched the wrong place.
 
