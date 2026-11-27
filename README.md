@@ -277,14 +277,19 @@ anyway.
   external edits, so the 3 values have to be pasted by hand on every
   wallpaper change.
 - `sync-pywal-antigravity-codex.py` (not yet tested on a real machine):
-  writes the same palette as `custom.css` into
-  `~/.gemini/antigravity/codex-theme/user/`, which the
+  writes the palette into `~/.gemini/antigravity/codex-theme/user/` in
+  both of the theme engine's own override paths — `themeVars` in
+  `config.json` (plus `modules.customCss = true`, `preset =
+  "codex-dark"`, other keys preserved) and `custom.css` — which the
   [antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme)
-  daemon hot-reloads live — no paste. Install that first, theme module
+  daemon hot-reloads live, no paste. Install that first, theme module
   only: `node install.mjs install --only theme` (needs Node >= 22.13,
-  supports Antigravity 2.30.x–2.35.2+ on Linux). BetterGravity is NOT
-  used here: its installer detected 2.12.2 against the real 2.35.1 and
-  patched the wrong place.
+  supports Antigravity 2.30.x–2.35.2+ on Linux), then turn ON "Codex
+  Light & Dark Theme" in Settings → Codex Theme. `custom.css` alone
+  does not work: `--only theme` leaves the `customCss` module off, so
+  the file is never injected — that is why v1 changed nothing.
+  BetterGravity is NOT used here: its installer detected 2.12.2
+  against the real 2.35.1 and patched the wrong place.
 
 ### Usage
 
