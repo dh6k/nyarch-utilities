@@ -260,6 +260,51 @@ Edition / Nightly / ESR:
   `frame #110020`, `toolbar`/`tab_selected #260048`; light:
   `frame #dcd3dc`); not yet installed in a real Firefox.
 
+## sync-pywal-antigravity-native.py / sync-pywal-antigravity-codex.py
+
+Pywal colors to the Antigravity **desktop app** (2.0 app, AUR
+`antigravity`) — not the IDE, which takes VS Code themes and is a
+different target. Both scripts read `~/.cache/wal/colors.json` as
+written by KDE Material You Colors (`pywal=True`); never run `wal -i`
+by hand, it would generate a different palette and be overwritten
+anyway.
+
+- `sync-pywal-antigravity-native.py` (verified on Nyarch, 2026-11-27):
+  prints the 3 custom colors for Settings → Appearance
+  (Background = `special.background`, Foreground =
+  `special.foreground`, Accent = `colors.color4`) and sends a desktop
+  notification with the same 3 values. The running app does not reload
+  external edits, so the 3 values have to be pasted by hand on every
+  wallpaper change.
+- `sync-pywal-antigravity-codex.py` (not yet tested on a real machine):
+  writes the same palette as `custom.css` into
+  `~/.gemini/antigravity/codex-theme/user/`, which the
+  [antigravity-codex-theme](https://github.com/nkjDSLcvanv/antigravity-codex-theme)
+  daemon hot-reloads live — no paste. Install that first, theme module
+  only: `node install.mjs install --only theme` (needs Node >= 22.13,
+  supports Antigravity 2.30.x–2.35.2+ on Linux). BetterGravity is NOT
+  used here: its installer detected 2.12.2 against the real 2.35.1 and
+  patched the wrong place.
+
+### Usage
+
+```bash
+python3 sync-pywal-antigravity-native.py   # print + notify the 3 hex values
+python3 sync-pywal-antigravity-codex.py    # rewrite codex-theme custom.css
+```
+
+Auto-sync on wallpaper change via `on_change_hook` in
+`~/.config/kde-material-you-colors/config.conf`, `[CUSTOM]` section
+(use an absolute path — the hook may not expand `~`):
+
+```ini
+on_change_hook = python3 /home/dh6k/nyarch-utilities/sync-pywal-antigravity-codex.py
+```
+
+Point the hook at the native script instead if codex-theme is not
+installed. Restart the Material You daemon once after editing the
+config so it picks the hook up.
+
 ## install-misans.sh
 
 Install MiSans (Xiaomi HyperOS font, downloaded from
