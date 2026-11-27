@@ -285,9 +285,16 @@ anyway.
   daemon hot-reloads live, no paste. Install that first, theme module
   only: `node install.mjs install --only theme` (needs Node >= 22.13,
   supports Antigravity 2.30.x–2.35.2+ on Linux), then turn ON "Codex
-  Light & Dark Theme" in Settings → Codex Theme. `custom.css` alone
-  does not work: `--only theme` leaves the `customCss` module off, so
-  the file is never injected — that is why v1 changed nothing.
+  Light & Dark Theme" in Settings → Codex Theme. Two earlier versions
+  changed nothing on a real machine, for two separate reasons:
+  `custom.css` alone is never injected (`--only theme` leaves the
+  `customCss` module off), and plain `:root` variables lose to the
+  Codex dark theme's own `!important` block on
+  `html[data-ag-theme-mode="dark"] body` — so v3 declares the same
+  variables on higher-specificity selectors and also overrides the
+  theme's hardcoded surfaces (composer, selected sidebar row,
+  markdown). Turning the theme OFF restores the native Appearance
+  colors instead, which is the fallback if this still does not take.
   BetterGravity is NOT used here: its installer detected 2.12.2
   against the real 2.35.1 and patched the wrong place.
 
