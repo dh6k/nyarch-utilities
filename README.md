@@ -331,6 +331,56 @@ Point the hook at the native script instead if codex-theme is not
 installed. Restart the Material You daemon once after editing the
 config so it picks the hook up.
 
+## sync-pywal-ytm-rs.py
+
+Pywal colors to ytm-rs (grapedjuice/ytm-rs, native YouTube Music
+desktop app). It reads `~/.cache/wal/colors.json` as written by KDE
+Material You Colors (`pywal=True`; never run `wal -i` by hand) and
+writes `~/.local/share/ytm-rs/theme.conf` (or
+`$XDG_DATA_HOME/ytm-rs/theme.conf`). Format verified against
+upstream `src/theme.rs` (`FileTheme::parse`): one `name = #rrggbb`
+per line, slots `accent` / `background` / `surface` / `menu` /
+`text` / `text-dim` / `text-faint`. Mapping:
+
+| theme.conf | pywal |
+|---|---|
+| `background` | `special.background` |
+| `text` | `special.foreground` |
+| `accent` | `colors.color4` (same accent as the Antigravity native script) |
+| `surface` / `menu` | background mixed toward text, 6% / 11% |
+| `text-dim` / `text-faint` | text mixed toward background, 28% / 50% |
+
+The surface/menu/dim ratios are the same ones upstream
+`FileTheme::filled()` uses to derive missing slots, so `--minimal`
+(writing only accent/background/text and letting ytm-rs mix the
+rest) gives the identical result with a shorter file. The write is
+atomic (temp file + rename), since ytm-rs re-reads `theme.conf`
+every ~2s, and a second run with unchanged colors is a no-op. A
+desktop notification carries the 3 main values.
+
+In ytm-rs, pick Settings → Appearance → Accent colour → From file
+once; after that the app follows the file live, no restart.
+
+### Usage
+
+```bash
+python3 sync-pywal-ytm-rs.py                        # full 7-slot theme.conf
+python3 sync-pywal-ytm-rs.py --dry-run              # print, write nothing
+python3 sync-pywal-ytm-rs.py --minimal              # accent/background/text only
+python3 sync-pywal-ytm-rs.py --accent-color 6       # cyan accent instead of color4
+python3 sync-pywal-ytm-rs.py --accent '#e095ce'     # explicit accent hex
+```
+
+Auto-sync on wallpaper change: there is only one
+`on_change_hook`, already taken by the Antigravity script, so
+`install-pywal-ytm-rs-hook.fish` (run once) *appends* this script
+to the existing hook with `;` instead of replacing it (Material
+You runs the hook with `shell=True`, so chaining works; running
+the installer twice is a no-op). Tested with a fake `HOME` /
+palette on 2026-11-30 — full, minimal, list-format `colors.json`,
+missing-file and bad-accent paths all behave; not yet run on a
+real Nyarch machine with ytm-rs installed.
+
 ## install-misans.sh
 
 Install MiSans (Xiaomi HyperOS font, downloaded from
