@@ -49,17 +49,17 @@ Hook it on wallpaper change (Material You runs the hook with
 the Antigravity one):
 
     # ~/.config/kde-material-you-colors/config.conf, [CUSTOM] section:
-    on_change_hook = python3 /home/dh6k/nyarch-utilities/sync-pywal-antigravity-native.py; python3 /home/dh6k/nyarch-utilities/sync-pywal-ytm-rs.py
+    on_change_hook = python3 /home/dh6k/nyarch-utilities/pywal/sync-pywal-antigravity-native.py; python3 /home/dh6k/nyarch-utilities/pywal/sync-pywal-ytm-rs.py
 
 Or run `install-pywal-ytm-rs-hook.fish` once -- it appends this
 script to whatever hook is already there.
 
 Usage:
-    python3 sync-pywal-ytm-rs.py
-    python3 sync-pywal-ytm-rs.py --dry-run
-    python3 sync-pywal-ytm-rs.py --accent-color 6   # cyan accent
-    python3 sync-pywal-ytm-rs.py --accent '#e095ce'
-    python3 sync-pywal-ytm-rs.py --minimal
+    python3 pywal/sync-pywal-ytm-rs.py
+    python3 pywal/sync-pywal-ytm-rs.py --dry-run
+    python3 pywal/sync-pywal-ytm-rs.py --accent-color 6   # cyan accent
+    python3 pywal/sync-pywal-ytm-rs.py --accent '#e095ce'
+    python3 pywal/sync-pywal-ytm-rs.py --minimal
 """
 import argparse
 import json
@@ -122,7 +122,7 @@ def load_pywal_colors(path: Path):
 def build_theme(bg: str, fg: str, accent: str, minimal: bool) -> str:
     lines = [
         "# ytm-rs colours, generated from pywal -- do not edit by hand.",
-        "# Regenerate with: python3 sync-pywal-ytm-rs.py",
+        "# Regenerate with: python3 pywal/sync-pywal-ytm-rs.py",
         "# (ytm-rs follows this file within a couple of seconds, no restart.)",
         "",
         f"accent = {accent}",

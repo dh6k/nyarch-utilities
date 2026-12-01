@@ -37,14 +37,14 @@
 # queries still go over DoH).
 #
 # Usage:
-#   chmod +x install-doh.sh
-#   ./install-doh.sh https://dns.cloudflare.com/dns-query
-#   ./install-doh.sh https://dns.nextdns.io/<your-id>   # NextDNS, no /dns-query suffix
-#   ./install-doh.sh cloudflare|quad9|google|adguard   # preset (name, not URL)
-#   ./install-doh.sh                                    # prompt interactively
-#   ./install-doh.sh --dry-run <url-or-preset>          # print config, change nothing
-#   ./install-doh.sh --check                            # verify current setup
-#   ./install-doh.sh --uninstall                        # remove drop-in, stop proxy, restore DNS
+#   chmod +x system/install-doh.sh
+#   ./system/install-doh.sh https://dns.cloudflare.com/dns-query
+#   ./system/install-doh.sh https://dns.nextdns.io/<your-id>   # NextDNS, no /dns-query suffix
+#   ./system/install-doh.sh cloudflare|quad9|google|adguard   # preset (name, not URL)
+#   ./system/install-doh.sh                                    # prompt interactively
+#   ./system/install-doh.sh --dry-run <url-or-preset>          # print config, change nothing
+#   ./system/install-doh.sh --check                            # verify current setup
+#   ./system/install-doh.sh --uninstall                        # remove drop-in, stop proxy, restore DNS
 #
 # After a successful run, verify by hand too:
 #   resolvectl status            # DNS server should be 127.0.0.1
@@ -328,6 +328,6 @@ echo
 echo "Done. System-wide DoH is live:"
 echo "  Upstream: $DOH_URL"
 echo "  Chain:    apps -> systemd-resolved -> dnscrypt-proxy 127.0.0.1:53 -> DoH"
-echo "  Check:    ./install-doh.sh --check"
-echo "  Remove:   ./install-doh.sh --uninstall"
+echo "  Check:    ./system/install-doh.sh --check"
+echo "  Remove:   ./system/install-doh.sh --uninstall"
 if [[ -n "$BACKUP_TOML" ]]; then echo "  Backup:   $BACKUP_TOML"; fi

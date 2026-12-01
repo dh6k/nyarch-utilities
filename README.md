@@ -2,6 +2,65 @@
 
 Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 
+## Contents
+
+### Pywal / theming
+
+- [`pywal/material-you-setup.sh`](#material-you-setupsh) — Material You theming stack for KDE
+- [`pywal/sync-pywal-kitty.sh`](#sync-pywal-kittysh) — Pywal colors to kitty
+- [`pywal/export-pywal-firefox-theme.py`](#export-pywal-firefox-themepy) — Pywal colors to a static Firefox theme
+- [`pywal/sync-pywal-antigravity-native.py and sync-pywal-antigravity-codex.py`](#sync-pywal-antigravity-nativepy-and-sync-pywal-antigravity-codexpy) — Pywal colors to the Antigravity app (native / Codex)
+- [`pywal/sync-pywal-ytm-rs.py`](#sync-pywal-ytm-rspy) — Pywal colors to ytm-rs
+
+### Fonts
+
+- [`fonts/install-misans.sh`](#install-misanssh) — MiSans as the system sans-serif
+- [`fonts/install-sddm-misans-font.fish`](#install-sddm-misans-fontfish) — SDDM greeter to MiSans VF, 125% scale
+
+### System
+
+- [`system/install-gnome-terminal-shim.sh`](#install-gnome-terminal-shimsh) — gnome-terminal to konsole / kitty shim
+- [`system/install-doh.sh`](#install-dohsh) — System-wide DNS over HTTPS
+- [`system/install-pacman-pkg.fish and install-pacman-pkg.sh`](#install-pacman-pkgfish-and-install-pacman-pkgsh) — Dolphin right-click: Install Package with Pacman
+- [`system/set-fastfetch-logo.fish`](#set-fastfetch-logofish) — Point fastfetch logo at an image
+
+### Apps
+
+- [`apps/fix-zalo-aur.fish`](#fix-zalo-aurfish) — Fix Zalo AUR 404 when upstream replaces the asset
+- [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
+
+## Layout
+
+```
+fonts/   install-misans.sh, install-sddm-misans-font.fish
+pywal/   material-you-setup.sh, export-pywal-firefox-theme.py,
+         sync-pywal-{kitty,ytm-rs,antigravity-native,antigravity-codex},
+         install-pywal-{antigravity,ytm-rs}-hook.fish
+system/  install-doh.sh, install-gnome-terminal-shim.sh,
+         install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish
+apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish
+```
+
+## After the 2026-12-01 move
+
+Scripts moved from the repo root into `fonts/`, `pywal/`, `system/` and
+`apps/` (commit history kept with `git mv`). If you cloned before the move,
+update the wallpaper hook, which still points at the old flat paths — one
+command fixes it in place (the two hook installers below do the same
+correction automatically when re-run):
+
+```fish
+sed -i 's|/home/dh6k/nyarch-utilities/sync-pywal-|/home/dh6k/nyarch-utilities/pywal/sync-pywal-|g' ~/.config/kde-material-you-colors/config.conf
+grep ^on_change_hook ~/.config/kde-material-you-colors/config.conf
+```
+
+Or re-run the installers from their new locations:
+
+```fish
+fish ~/nyarch-utilities/pywal/install-pywal-antigravity-hook.fish
+fish ~/nyarch-utilities/pywal/install-pywal-ytm-rs-hook.fish
+```
+
 ## material-you-setup.sh
 
 One-shot setup + self-maintaining Material You theming stack for KDE Plasma.
@@ -18,8 +77,8 @@ One-shot setup + self-maintaining Material You theming stack for KDE Plasma.
 ```bash
 git clone https://github.com/dh6k/nyarch-utilities.git
 cd nyarch-utilities
-chmod +x material-you-setup.sh
-./material-you-setup.sh [--scheme dark|light] [--variant V]  # full setup — run AS YOUR USER (no sudo)
+chmod +x pywal/material-you-setup.sh
+./pywal/material-you-setup.sh [--scheme dark|light] [--variant V]  # full setup — run AS YOUR USER (no sudo)
 # V: default | vibrant | expressive | "fruit salad" | muted
 # (--variant chỉ là fallback; xem "Settings sync" bên dưới)
 ```
@@ -45,7 +104,7 @@ re-applies the GTK theme with `-V vibrant` — no manual flags needed.
 Patch-only mode (used by the pacman hook, or re-run manually after updates):
 
 ```bash
-sudo ./material-you-setup.sh --patch-only
+sudo ./pywal/material-you-setup.sh --patch-only
 ```
 
 ### Why the patches?
@@ -68,64 +127,6 @@ re-running the script is a safe no-op.
 - `paru` or `yay`
 - `python-materialyoucolor3` (pulled in automatically as a dependency)
 
-## install-gnome-terminal-shim.sh
-
-`gnome-terminal` → `konsole` / `kitty` compatibility shim (+ auto-accept).
-
-Nyarch Updater (flatpak `moe.nyarchlinux.updater`) hardcodes `gnome-terminal`
-when spawning update commands via `flatpak-spawn --host`:
-
-```
-gnome-terminal -- bash -c "<updateCmd> ; echo Done - Press enter to exit; read _"
-```
-
-If you migrated GNOME → KDE and removed `gnome-terminal`, every update fails
-with a generic "An error occurred during the update process".
-
-This script installs `/usr/local/bin/gnome-terminal`, a shim that translates
-the call to the terminal you pick and rewrites known update commands to
-auto-accept prompts:
-
-| Command | Rewritten to |
-|---|---|
-| `paru\|yay\|pikaur\|trizen -Sua` | append `--noconfirm` |
-| `pacman -Syu` | append `--noconfirm` |
-| `flatpak update` | append `-y` |
-
-Anything else passes through untouched.
-
-### Usage
-
-```bash
-chmod +x install-gnome-terminal-shim.sh
-./install-gnome-terminal-shim.sh                       # konsole + auto-accept (default, unchanged)
-./install-gnome-terminal-shim.sh --terminal kitty     # kitty + auto-accept
-./install-gnome-terminal-shim.sh --kitty --no-auto-accept  # kitty, plain pass-through
-./install-gnome-terminal-shim.sh --dry-run --terminal kitty  # preview the shim, change nothing
-./install-gnome-terminal-shim.sh --uninstall          # remove the shim
-```
-
-Options: `--terminal <kitty|konsole>` (also `--kitty` / `--konsole` shortcuts),
-`--no-auto-accept` / `--auto-accept`, `--dry-run`, `--uninstall`, `-h` / `--help`.
-
-### Notes
-
-- kitty and konsole take the command differently, and the shim handles that:
-  konsole needs `konsole -e <cmd>`, kitty takes the program directly
-  (`kitty <cmd>`, no `-e` — `kitty [options] [program-to-run ...]`).
-  Using `-e` with kitty would break the call.
-- `--noconfirm` on AUR helpers skips the PKGBUILD diff review — the main AUR
-  safety net. Your machine, your call.
-- The sudo password is still prompted as usual; this only auto-accepts Y/n prompts.
-- `--uninstall` only removes the file if it contains the shim marker, so it
-  refuses to delete a real `gnome-terminal` if you reinstalled one later.
-- Tip: Nyarch Updater's *system* update command doesn't need the shim — it's a
-  GSettings key (`system-update-command`) editable right in the app's Settings UI.
-  Set it to `sudo pacman -Syu --noconfirm` directly.
-- Kitty variant verified on the VM only with stub terminals (argv translation
-  + `--noconfirm`/`-y` rewrite pass for both kitty and konsole); not yet run
-  against the real Nyarch Updater on a Nyarch machine.
-
 ## sync-pywal-kitty.sh
 
 Sync pywal16 colors to kitty, in three steps:
@@ -145,13 +146,13 @@ the original `python-pywal` is dead and gone from the repos.
 ### Usage
 
 ```bash
-chmod +x sync-pywal-kitty.sh
-./sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg
-./sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg --backend colorthief --light
-./sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg --opacity 0.85
-./sync-pywal-kitty.sh --restore   # after reboot/login, re-apply the last scheme
-./sync-pywal-kitty.sh --check     # report wal/kitty/include state, change nothing
-./sync-pywal-kitty.sh --dry-run ~/Pictures/wallpaper.jpg
+chmod +x pywal/sync-pywal-kitty.sh
+./pywal/sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg
+./pywal/sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg --backend colorthief --light
+./pywal/sync-pywal-kitty.sh ~/Pictures/wallpaper.jpg --opacity 0.85
+./pywal/sync-pywal-kitty.sh --restore   # after reboot/login, re-apply the last scheme
+./pywal/sync-pywal-kitty.sh --check     # report wal/kitty/include state, change nothing
+./pywal/sync-pywal-kitty.sh --dry-run ~/Pictures/wallpaper.jpg
 ```
 
 Options: `--backend <name>`, `--light`, `--saturate <0.0-1.0>`,
@@ -228,11 +229,11 @@ accepts reinstalling over the previous build.
 ### Usage
 
 ```bash
-chmod +x export-pywal-firefox-theme.py
-./export-pywal-firefox-theme.py -o ~/pywal-theme.xpi
-./export-pywal-firefox-theme.py --light -o ~/pywal-theme-light.xpi
-./export-pywal-firefox-theme.py --dry-run   # print manifest.json, write nothing
-./export-pywal-firefox-theme.py --manifest-only -o ~/pywal-theme   # manifest.json for about:debugging testing
+chmod +x pywal/export-pywal-firefox-theme.py
+./pywal/export-pywal-firefox-theme.py -o ~/pywal-theme.xpi
+./pywal/export-pywal-firefox-theme.py --light -o ~/pywal-theme-light.xpi
+./pywal/export-pywal-firefox-theme.py --dry-run   # print manifest.json, write nothing
+./pywal/export-pywal-firefox-theme.py --manifest-only -o ~/pywal-theme   # manifest.json for about:debugging testing
 ```
 
 Options: `--colors <path>`, `--mode dark|light` (`--light` shorthand),
@@ -260,7 +261,7 @@ Edition / Nightly / ESR:
   `frame #110020`, `toolbar`/`tab_selected #260048`; light:
   `frame #dcd3dc`); not yet installed in a real Firefox.
 
-## sync-pywal-antigravity-native.py / sync-pywal-antigravity-codex.py
+## sync-pywal-antigravity-native.py and sync-pywal-antigravity-codex.py
 
 Pywal colors to the Antigravity **desktop app** (2.0 app, AUR
 `antigravity`) — not the IDE, which takes VS Code themes and is a
@@ -315,8 +316,8 @@ anyway.
 ### Usage
 
 ```bash
-python3 sync-pywal-antigravity-native.py   # print + notify the 3 hex values
-python3 sync-pywal-antigravity-codex.py    # rewrite codex-theme custom.css
+python3 pywal/sync-pywal-antigravity-native.py   # print + notify the 3 hex values
+python3 pywal/sync-pywal-antigravity-codex.py    # rewrite codex-theme custom.css
 ```
 
 Auto-sync on wallpaper change via `on_change_hook` in
@@ -324,7 +325,7 @@ Auto-sync on wallpaper change via `on_change_hook` in
 (use an absolute path — the hook may not expand `~`):
 
 ```ini
-on_change_hook = python3 /home/dh6k/nyarch-utilities/sync-pywal-antigravity-codex.py
+on_change_hook = python3 /home/dh6k/nyarch-utilities/pywal/sync-pywal-antigravity-codex.py
 ```
 
 Point the hook at the native script instead if codex-theme is not
@@ -364,11 +365,11 @@ once; after that the app follows the file live, no restart.
 ### Usage
 
 ```bash
-python3 sync-pywal-ytm-rs.py                        # full 7-slot theme.conf
-python3 sync-pywal-ytm-rs.py --dry-run              # print, write nothing
-python3 sync-pywal-ytm-rs.py --minimal              # accent/background/text only
-python3 sync-pywal-ytm-rs.py --accent-color 6       # cyan accent instead of color4
-python3 sync-pywal-ytm-rs.py --accent '#e095ce'     # explicit accent hex
+python3 pywal/sync-pywal-ytm-rs.py                        # full 7-slot theme.conf
+python3 pywal/sync-pywal-ytm-rs.py --dry-run              # print, write nothing
+python3 pywal/sync-pywal-ytm-rs.py --minimal              # accent/background/text only
+python3 pywal/sync-pywal-ytm-rs.py --accent-color 6       # cyan accent instead of color4
+python3 pywal/sync-pywal-ytm-rs.py --accent '#e095ce'     # explicit accent hex
 ```
 
 Auto-sync on wallpaper change: there is only one
@@ -413,10 +414,10 @@ where Japanese / Simplified Chinese fall back to `AR PL New Sung`
 ### Usage
 
 ```bash
-chmod +x install-misans.sh
-./install-misans.sh ~/Downloads/MiSans.zip
+chmod +x fonts/install-misans.sh
+./fonts/install-misans.sh ~/Downloads/MiSans.zip
 # multiple zips at once, e.g. MiSans + MiSans TC:
-./install-misans.sh ~/Downloads/MiSans.zip ~/Downloads/MiSans-TC.zip
+./fonts/install-misans.sh ~/Downloads/MiSans.zip ~/Downloads/MiSans-TC.zip
 ```
 
 Then restart apps that were already open (no reboot needed), and in
@@ -496,9 +497,9 @@ Requires `install-misans.sh` to have been run first with
 ### Usage (fish)
 
 ```fish
-fish install-sddm-misans-font.fish
+fish fonts/install-sddm-misans-font.fish
 # or, after chmod +x:
-./install-sddm-misans-font.fish
+./fonts/install-sddm-misans-font.fish
 ```
 
 The script does NOT restart SDDM (that would log out the current
@@ -514,6 +515,64 @@ comes from the theme, not from KDE's 11pt UI font. Also note:
 `--test-mode` runs inside the current session, so it does NOT
 reflect the greeter's real scale; only a logout/reboot to the
 real greeter verifies the 125% scale.
+
+## install-gnome-terminal-shim.sh
+
+`gnome-terminal` → `konsole` / `kitty` compatibility shim (+ auto-accept).
+
+Nyarch Updater (flatpak `moe.nyarchlinux.updater`) hardcodes `gnome-terminal`
+when spawning update commands via `flatpak-spawn --host`:
+
+```
+gnome-terminal -- bash -c "<updateCmd> ; echo Done - Press enter to exit; read _"
+```
+
+If you migrated GNOME → KDE and removed `gnome-terminal`, every update fails
+with a generic "An error occurred during the update process".
+
+This script installs `/usr/local/bin/gnome-terminal`, a shim that translates
+the call to the terminal you pick and rewrites known update commands to
+auto-accept prompts:
+
+| Command | Rewritten to |
+|---|---|
+| `paru\|yay\|pikaur\|trizen -Sua` | append `--noconfirm` |
+| `pacman -Syu` | append `--noconfirm` |
+| `flatpak update` | append `-y` |
+
+Anything else passes through untouched.
+
+### Usage
+
+```bash
+chmod +x system/install-gnome-terminal-shim.sh
+./system/install-gnome-terminal-shim.sh                       # konsole + auto-accept (default, unchanged)
+./system/install-gnome-terminal-shim.sh --terminal kitty     # kitty + auto-accept
+./system/install-gnome-terminal-shim.sh --kitty --no-auto-accept  # kitty, plain pass-through
+./system/install-gnome-terminal-shim.sh --dry-run --terminal kitty  # preview the shim, change nothing
+./system/install-gnome-terminal-shim.sh --uninstall          # remove the shim
+```
+
+Options: `--terminal <kitty|konsole>` (also `--kitty` / `--konsole` shortcuts),
+`--no-auto-accept` / `--auto-accept`, `--dry-run`, `--uninstall`, `-h` / `--help`.
+
+### Notes
+
+- kitty and konsole take the command differently, and the shim handles that:
+  konsole needs `konsole -e <cmd>`, kitty takes the program directly
+  (`kitty <cmd>`, no `-e` — `kitty [options] [program-to-run ...]`).
+  Using `-e` with kitty would break the call.
+- `--noconfirm` on AUR helpers skips the PKGBUILD diff review — the main AUR
+  safety net. Your machine, your call.
+- The sudo password is still prompted as usual; this only auto-accepts Y/n prompts.
+- `--uninstall` only removes the file if it contains the shim marker, so it
+  refuses to delete a real `gnome-terminal` if you reinstalled one later.
+- Tip: Nyarch Updater's *system* update command doesn't need the shim — it's a
+  GSettings key (`system-update-command`) editable right in the app's Settings UI.
+  Set it to `sudo pacman -Syu --noconfirm` directly.
+- Kitty variant verified on the VM only with stub terminals (argv translation
+  + `--noconfirm`/`-y` rewrite pass for both kitty and konsole); not yet run
+  against the real Nyarch Updater on a Nyarch machine.
 
 ## install-doh.sh
 
@@ -558,14 +617,14 @@ apps -> systemd-resolved (127.0.0.53) -> dnscrypt-proxy (127.0.0.1:53)
 ### Usage
 
 ```bash
-chmod +x install-doh.sh
-./install-doh.sh https://dns.cloudflare.com/dns-query
-./install-doh.sh https://dns.nextdns.io/<your-id>   # NextDNS, no /dns-query suffix
-./install-doh.sh cloudflare|quad9|google|adguard   # preset
-./install-doh.sh                                    # prompt interactively
-./install-doh.sh --dry-run <url-or-preset>          # print the generated config, change nothing
-./install-doh.sh --check                            # verify the current setup
-./install-doh.sh --uninstall                        # remove the drop-in, stop the proxy, restore DNS
+chmod +x system/install-doh.sh
+./system/install-doh.sh https://dns.cloudflare.com/dns-query
+./system/install-doh.sh https://dns.nextdns.io/<your-id>   # NextDNS, no /dns-query suffix
+./system/install-doh.sh cloudflare|quad9|google|adguard   # preset
+./system/install-doh.sh                                    # prompt interactively
+./system/install-doh.sh --dry-run <url-or-preset>          # print the generated config, change nothing
+./system/install-doh.sh --check                            # verify the current setup
+./system/install-doh.sh --uninstall                        # remove the drop-in, stop the proxy, restore DNS
 ```
 
 ### Notes
@@ -581,9 +640,95 @@ chmod +x install-doh.sh
   browser unless the browser is set to its own DoH resolver.
 - `dnscrypt-proxy` is NOT tested on this VM (it is Arch-only tooling);
   run `--dry-run` first, then test on the real Nyarch machine with
-  `./install-doh.sh --check` and `journalctl -u dnscrypt-proxy`
+  `./system/install-doh.sh --check` and `journalctl -u dnscrypt-proxy`
   (look for `OK (DoH)`).
 
+## install-pacman-pkg.fish and install-pacman-pkg.sh
+
+Add "Install Package with Pacman" to Dolphin (KDE Plasma)'s
+right-click menu for local pacman packages (`.pkg.tar.zst` /
+`.pkg.tar.xz`).
+
+It writes `install-pacman-pkg.desktop` to both places Dolphin on
+KDE Plasma reads service menus from
+(`~/.local/share/kio/servicemenus` and
+`~/.local/share/kservices5/ServiceMenus`). Right-clicking a package
+then offers "Install Package with Pacman", which opens konsole and
+runs `sudo pacman -U <file>`.
+
+### Usage
+
+```fish
+fish system/install-pacman-pkg.fish
+```
+
+Bash version, same result, for machines without fish:
+`install-pacman-pkg.sh` (`bash system/install-pacman-pkg.sh`). Do NOT run
+the `.fish` file with bash — fish syntax (`for ... end`, `printf`
+with line continuations) is not bash.
+
+Re-running either script overwrites the same desktop file, so it is
+idempotent. Restart Dolphin (or log out and back in) if the menu
+entry does not appear immediately.
+
+## set-fastfetch-logo.fish
+
+Point fastfetch's logo at an image without losing the image later.
+
+### Root cause
+
+Pointing `logo.source` straight at `~/Downloads` or `/tmp` works
+until the next cleanup / reboot, and then fastfetch loses its logo.
+An image kept inside a git checkout is no safer: another checkout,
+`git clean`, or a new machine drops it just as easily.
+
+### What it does
+
+1. Copies the image you give it to one fixed, rarely-cleaned place:
+   `~/.local/share/fastfetch/<original filename>`
+   (XDG data dir — survives config edits, cache cleanups, and
+   wallpaper changes)
+2. Sets `"logo": { "source": ... }` in
+   `~/.config/fastfetch/config.jsonc` to that copied file, editing
+   only the `source` value and keeping the rest of the file —
+   comments and formatting included (the edit is done with python3,
+   which is only used as a JSONC-aware text editor here)
+
+Safety:
+
+- The old destination image and the old config are both backed up
+  as `.bak.<timestamp>` before being overwritten
+- Re-running with the same image is a no-op (no extra backups)
+- `--dry-run` prints what would happen and touches nothing
+- After editing, the config is re-validated as JSONC; on failure the
+  backup is restored and the script exits with an error
+- `--restore` puts the config back from its newest backup
+- It never creates a fresh `config.jsonc` from scratch: a file with
+  only a logo would silently replace fastfetch's default modules.
+  If there is no config yet, run `fastfetch --gen-config` first
+- It deliberately does not touch `logo.type` — if the image does not
+  show, check whether the terminal supports kitty/sixel first
+
+### Usage (fish)
+
+```fish
+fish system/set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png
+fish system/set-fastfetch-logo.fish ~/Pictures/logo.png --name duyako.png
+fish system/set-fastfetch-logo.fish ~/Pictures/logo.png --dry-run
+fish system/set-fastfetch-logo.fish --restore
+```
+
+Then run `fastfetch` to check the logo shows up.
+
+### Verified
+
+- 2026-11-10 (VM, simulated `config.jsonc` only — not yet run on a
+  real Nyarch machine): existing `source` replaced, `logo` without
+  `source` gained one, config without `logo` gained a `logo` block,
+  re-run is a no-op, `--dry-run` writes nothing, overwriting a
+  different destination image backs it up, `--restore` restores the
+  config, missing config / non-image file / `logo` as a string all
+  exit with an error instead of mangling the config.
 ## fix-zalo-aur.fish
 
 Fix `zalo-for-linux-bin` failing to build with a 404 from GitHub.
@@ -614,13 +759,13 @@ keeps replacing assets under the same tag.
 ### Usage (fish)
 
 ```fish
-fish fix-zalo-aur.fish
-fish fix-zalo-aur.fish --no-build   # only fix the PKGBUILD, don't install
-fish fix-zalo-aur.fish --dir ~/build/zalo-for-linux-bin
+fish apps/fix-zalo-aur.fish
+fish apps/fix-zalo-aur.fish --no-build   # only fix the PKGBUILD, don't install
+fish apps/fix-zalo-aur.fish --dir ~/build/zalo-for-linux-bin
 ```
 
 Bash version, same logic, for machines without fish:
-`fix-zalo-aur.sh` (`bash fix-zalo-aur.sh`, same `--no-build` /
+`fix-zalo-aur.sh` (`bash apps/fix-zalo-aur.sh`, same `--no-build` /
 `--dir` flags). Do NOT run the `.fish` file with bash — fish syntax
 (`set -l`, `switch`, `or begin`) is not bash.
 
@@ -637,34 +782,6 @@ Bash version, same logic, for machines without fish:
   to bump `_commithash` + `pkgrel`, or upstream to stop replacing
   assets under the same tag. Flag the AUR package out-of-date if it
   404s again.
-
-## install-pacman-pkg.fish / install-pacman-pkg.sh
-
-Add "Install Package with Pacman" to Dolphin (KDE Plasma)'s
-right-click menu for local pacman packages (`.pkg.tar.zst` /
-`.pkg.tar.xz`).
-
-It writes `install-pacman-pkg.desktop` to both places Dolphin on
-KDE Plasma reads service menus from
-(`~/.local/share/kio/servicemenus` and
-`~/.local/share/kservices5/ServiceMenus`). Right-clicking a package
-then offers "Install Package with Pacman", which opens konsole and
-runs `sudo pacman -U <file>`.
-
-### Usage
-
-```fish
-fish install-pacman-pkg.fish
-```
-
-Bash version, same result, for machines without fish:
-`install-pacman-pkg.sh` (`bash install-pacman-pkg.sh`). Do NOT run
-the `.fish` file with bash — fish syntax (`for ... end`, `printf`
-with line continuations) is not bash.
-
-Re-running either script overwrites the same desktop file, so it is
-idempotent. Restart Dolphin (or log out and back in) if the menu
-entry does not appear immediately.
 
 ## install-ayugram-obs.fish
 
@@ -719,11 +836,11 @@ prebuilt is the fast path.
 ### Usage (fish)
 
 ```fish
-fish install-ayugram-obs.fish
-fish install-ayugram-obs.fish --dry-run   # print what it would do, change nothing
-fish install-ayugram-obs.fish --check     # report repo / package / libjxl state, change nothing
-fish install-ayugram-obs.fish --uninstall # remove the package + the repo section
-fish install-ayugram-obs.fish --pacman-conf /tmp/pacman.conf  # test against another pacman.conf
+fish apps/install-ayugram-obs.fish
+fish apps/install-ayugram-obs.fish --dry-run   # print what it would do, change nothing
+fish apps/install-ayugram-obs.fish --check     # report repo / package / libjxl state, change nothing
+fish apps/install-ayugram-obs.fish --uninstall # remove the package + the repo section
+fish apps/install-ayugram-obs.fish --pacman-conf /tmp/pacman.conf  # test against another pacman.conf
 ```
 
 If pacman reports a locked database (`/var/lib/pacman/db.lck`), the
@@ -753,61 +870,3 @@ when no pacman/yay/paru process is actually running.
   Not yet run on a real Nyarch machine — run `--dry-run` first
   there, then the real install.
 
-## set-fastfetch-logo.fish
-
-Point fastfetch's logo at an image without losing the image later.
-
-### Root cause
-
-Pointing `logo.source` straight at `~/Downloads` or `/tmp` works
-until the next cleanup / reboot, and then fastfetch loses its logo.
-An image kept inside a git checkout is no safer: another checkout,
-`git clean`, or a new machine drops it just as easily.
-
-### What it does
-
-1. Copies the image you give it to one fixed, rarely-cleaned place:
-   `~/.local/share/fastfetch/<original filename>`
-   (XDG data dir — survives config edits, cache cleanups, and
-   wallpaper changes)
-2. Sets `"logo": { "source": ... }` in
-   `~/.config/fastfetch/config.jsonc` to that copied file, editing
-   only the `source` value and keeping the rest of the file —
-   comments and formatting included (the edit is done with python3,
-   which is only used as a JSONC-aware text editor here)
-
-Safety:
-
-- The old destination image and the old config are both backed up
-  as `.bak.<timestamp>` before being overwritten
-- Re-running with the same image is a no-op (no extra backups)
-- `--dry-run` prints what would happen and touches nothing
-- After editing, the config is re-validated as JSONC; on failure the
-  backup is restored and the script exits with an error
-- `--restore` puts the config back from its newest backup
-- It never creates a fresh `config.jsonc` from scratch: a file with
-  only a logo would silently replace fastfetch's default modules.
-  If there is no config yet, run `fastfetch --gen-config` first
-- It deliberately does not touch `logo.type` — if the image does not
-  show, check whether the terminal supports kitty/sixel first
-
-### Usage (fish)
-
-```fish
-fish set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png
-fish set-fastfetch-logo.fish ~/Pictures/logo.png --name duyako.png
-fish set-fastfetch-logo.fish ~/Pictures/logo.png --dry-run
-fish set-fastfetch-logo.fish --restore
-```
-
-Then run `fastfetch` to check the logo shows up.
-
-### Verified
-
-- 2026-11-10 (VM, simulated `config.jsonc` only — not yet run on a
-  real Nyarch machine): existing `source` replaced, `logo` without
-  `source` gained one, config without `logo` gained a `logo` block,
-  re-run is a no-op, `--dry-run` writes nothing, overwriting a
-  different destination image backs it up, `--restore` restores the
-  config, missing config / non-image file / `logo` as a string all
-  exit with an error instead of mangling the config.

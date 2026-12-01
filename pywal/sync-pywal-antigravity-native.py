@@ -16,10 +16,10 @@ paste a 10-second job:
 Hook it the same way as the BetterGravity script:
 
     # ~/.config/kde-material-you-colors/config.conf, [CUSTOM] section:
-    on_change_hook = python3 /home/dh6k/nyarch-utilities/sync-pywal-antigravity-native.py
+    on_change_hook = python3 /home/dh6k/nyarch-utilities/pywal/sync-pywal-antigravity-native.py
 
 Usage (manual test):
-    python3 sync-pywal-antigravity-native.py
+    python3 pywal/sync-pywal-antigravity-native.py
 """
 import json
 import shutil

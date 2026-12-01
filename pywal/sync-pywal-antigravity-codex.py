@@ -63,7 +63,7 @@ Hook it into KDE Material You Colors so it runs after every wallpaper
 change:
 
     # ~/.config/kde-material-you-colors/config.conf, [CUSTOM] section:
-    on_change_hook = python3 /home/dh6k/nyarch-utilities/sync-pywal-antigravity-codex.py
+    on_change_hook = python3 /home/dh6k/nyarch-utilities/pywal/sync-pywal-antigravity-codex.py
 
 Flow: wallpaper change -> Material You rewrites ~/.cache/wal/colors.json
 (pywal=True; do NOT run `wal -i`) -> hook runs this script -> config +
@@ -71,7 +71,7 @@ custom.css updated -> codex-theme daemon injects live, no paste, no
 restart.
 
 Usage (manual test):
-    python3 sync-pywal-antigravity-codex.py
+    python3 pywal/sync-pywal-antigravity-codex.py
 """
 import json
 import sys

@@ -14,9 +14,9 @@
 #   Đừng hardcode hash, script tự dò lại lúc chạy.)
 #
 # Cách dùng (bash, trên Arch/Nyarch):
-#   bash fix-zalo-aur.sh
-#   bash fix-zalo-aur.sh --no-build   # chỉ sửa PKGBUILD, chưa cài
-#   bash fix-zalo-aur.sh --dir ~/build/zalo-for-linux-bin
+#   bash apps/fix-zalo-aur.sh
+#   bash apps/fix-zalo-aur.sh --no-build   # chỉ sửa PKGBUILD, chưa cài
+#   bash apps/fix-zalo-aur.sh --dir ~/build/zalo-for-linux-bin
 #   ./fix-zalo-aur.sh                 # nhờ shebang, cần chmod +x trước
 #
 # Chạy lại được bất cứ lúc nào upstream thay hash lần nữa.
@@ -37,7 +37,7 @@ while [[ $# -gt 0 ]]; do
             shift 2
             ;;
         --help|-h)
-            echo "Usage: bash fix-zalo-aur.sh [--no-build] [--dir <path>]"
+            echo "Usage: bash apps/fix-zalo-aur.sh [--no-build] [--dir <path>]"
             exit 0
             ;;
         *)

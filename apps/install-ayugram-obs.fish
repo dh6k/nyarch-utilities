@@ -35,11 +35,11 @@
 #      với libjxl
 #
 # Cách dùng (fish, trên Nyarch):
-#   fish install-ayugram-obs.fish
-#   fish install-ayugram-obs.fish --dry-run   # chỉ in ra sẽ làm gì, không đổi gì
-#   fish install-ayugram-obs.fish --check     # kiểm tra repo / gói / libjxl, không đổi gì
-#   fish install-ayugram-obs.fish --uninstall # gỡ gói + gỡ repo khỏi pacman.conf
-#   fish install-ayugram-obs.fish --pacman-conf /tmp/pacman.conf  # test với file khác
+#   fish apps/install-ayugram-obs.fish
+#   fish apps/install-ayugram-obs.fish --dry-run   # chỉ in ra sẽ làm gì, không đổi gì
+#   fish apps/install-ayugram-obs.fish --check     # kiểm tra repo / gói / libjxl, không đổi gì
+#   fish apps/install-ayugram-obs.fish --uninstall # gỡ gói + gỡ repo khỏi pacman.conf
+#   fish apps/install-ayugram-obs.fish --pacman-conf /tmp/pacman.conf  # test với file khác
 #
 # Chạy lại được bất cứ lúc nào: đã có repo/key/gói rồi thì nó bỏ qua.
 
@@ -69,7 +69,7 @@ for arg in $argv
         case --pacman-conf
             set expect_conf 1
         case --help -h
-            echo "Usage: fish install-ayugram-obs.fish [--dry-run] [--check] [--uninstall] [--pacman-conf <path>]"
+            echo "Usage: fish apps/install-ayugram-obs.fish [--dry-run] [--check] [--uninstall] [--pacman-conf <path>]"
             exit 0
         case '*'
             echo "Unknown option: $arg (xem --help)" >&2

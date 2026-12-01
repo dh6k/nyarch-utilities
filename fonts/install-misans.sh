@@ -24,8 +24,8 @@
 # Usage:
 #   1. Download the MiSans zip(s) in a browser from
 #      https://hyperos.mi.com/font/en/download/ (accept the licence).
-#   2. chmod +x install-misans.sh
-#      ./install-misans.sh ~/Downloads/MiSans*.zip
+#   2. chmod +x fonts/install-misans.sh
+#      ./fonts/install-misans.sh ~/Downloads/MiSans*.zip
 #   You may pass several zips at once (e.g. MiSans + MiSans TC).
 set -euo pipefail
 

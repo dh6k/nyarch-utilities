@@ -23,10 +23,10 @@
 #     `fastfetch --gen-config` trước rồi chạy lại script này.
 #
 # Cách dùng (fish, trên Nyarch):
-#   fish set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png
-#   fish set-fastfetch-logo.fish ~/Pictures/logo.png --name duyako.png
-#   fish set-fastfetch-logo.fish ~/Pictures/logo.png --dry-run
-#   fish set-fastfetch-logo.fish --restore   # hoàn lại config từ backup mới nhất
+#   fish system/set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png
+#   fish system/set-fastfetch-logo.fish ~/Pictures/logo.png --name duyako.png
+#   fish system/set-fastfetch-logo.fish ~/Pictures/logo.png --dry-run
+#   fish system/set-fastfetch-logo.fish --restore   # hoàn lại config từ backup mới nhất
 #
 # Chưa verify trên máy thật (chỉ test với config.jsonc giả lập trên VM):
 # chạy xong gõ `fastfetch` để xem ảnh có hiện không. Nếu ảnh không hiện,
@@ -70,7 +70,7 @@ while test $i -le (count $argv)
         case --restore
             set restore 1
         case --help -h
-            echo "Usage: fish set-fastfetch-logo.fish <image> [--name <file>] [--dest-dir <dir>] [--config <path>] [--dry-run] [--restore]"
+            echo "Usage: fish system/set-fastfetch-logo.fish <image> [--name <file>] [--dest-dir <dir>] [--config <path>] [--dry-run] [--restore]"
             echo "  <image>      ảnh PNG/JPG/WebP/... muốn làm logo fastfetch"
             echo "  --name       tên file đích (mặc định: giữ tên file gốc)"
             echo "  --dest-dir   chỗ chứa ảnh (mặc định: ~/.local/share/fastfetch)"
@@ -110,7 +110,7 @@ end
 
 if test -z "$src"
     echo "Thiếu ảnh đầu vào. Ví dụ:" >&2
-    echo "  fish set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png" >&2
+    echo "  fish system/set-fastfetch-logo.fish ~/Downloads/duyako-avatar-4-flat-transparent.png" >&2
     exit 1
 end
 

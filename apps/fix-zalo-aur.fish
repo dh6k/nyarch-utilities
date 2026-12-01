@@ -13,9 +13,9 @@
 #   Đừng hardcode hash, script tự dò lại lúc chạy.)
 #
 # Cách dùng (fish, trên Nyarch):
-#   fish ~/workspace/your_files/fix-zalo-aur.fish
-#   fish ~/workspace/your_files/fix-zalo-aur.fish --no-build   # chỉ sửa PKGBUILD, chưa cài
-#   fish ~/workspace/your_files/fix-zalo-aur.fish --dir ~/build/zalo-for-linux-bin
+#   fish ~/nyarch-utilities/apps/fix-zalo-aur.fish
+#   fish ~/nyarch-utilities/apps/fix-zalo-aur.fish --no-build   # chỉ sửa PKGBUILD, chưa cài
+#   fish ~/nyarch-utilities/apps/fix-zalo-aur.fish --dir ~/build/zalo-for-linux-bin
 #
 # Chạy lại được bất cứ lúc nào upstream thay hash lần nữa.
 
@@ -30,7 +30,7 @@ for arg in $argv
             # --dir <path> xử lý ở vòng sau, giữ đơn giản: dùng $argv[2]
             set workdir $argv[2]
         case --help -h
-            echo "Usage: fish fix-zalo-aur.fish [--no-build] [--dir <path>]"
+            echo "Usage: fish apps/fix-zalo-aur.fish [--no-build] [--dir <path>]"
             exit 0
         case '*'
             # bỏ qua --dir value đã xử lý ở trên

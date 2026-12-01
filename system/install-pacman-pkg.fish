@@ -9,7 +9,7 @@
 # sẽ mở konsole và chạy sudo pacman -U <file>.
 #
 # Cách dùng (fish, trên Nyarch):
-#   fish install-pacman-pkg.fish
+#   fish system/install-pacman-pkg.fish
 #   ./install-pacman-pkg.fish   # nhờ shebang, cần chmod +x trước
 #
 # Chạy lại được bất cứ lúc nào, ghi đè file cũ giống hệt nhau.

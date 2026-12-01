@@ -37,9 +37,9 @@
 # scale cua greeter that; muon kiem scale that phai logout/reboot.
 #
 # Cach dung (fish):
-#   fish install-sddm-misans-font.fish
+#   fish fonts/install-sddm-misans-font.fish
 #   # hoac, sau khi chmod +x:
-#   ./install-sddm-misans-font.fish
+#   ./fonts/install-sddm-misans-font.fish
 #
 # Luu y: cac lenh sudo se hoi mat khau nhu binh thuong.
 

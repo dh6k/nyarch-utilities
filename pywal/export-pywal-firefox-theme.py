@@ -10,9 +10,9 @@ in the path. That is the whole point: instant, no flash of the default
 theme waiting for a fetch.
 
 Usage:
-  ./export-pywal-firefox-theme.py
-  ./export-pywal-firefox-theme.py --light -o ~/pywal-theme-light.xpi
-  ./export-pywal-firefox-theme.py --colors ~/.cache/wal/colors.json --name "Pywal Dark"
+  ./pywal/export-pywal-firefox-theme.py
+  ./pywal/export-pywal-firefox-theme.py --light -o ~/pywal-theme-light.xpi
+  ./pywal/export-pywal-firefox-theme.py --colors ~/.cache/wal/colors.json --name "Pywal Dark"
 
 Install (Firefox Developer Edition / Nightly / ESR only, unsigned):
   1. about:config -> xpinstall.signatures.required = false

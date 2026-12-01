@@ -2,7 +2,7 @@
 #
 # material-you-setup.sh — Cài đặt + vá + tự duy trì stack Material You trên KDE Plasma
 #
-#   ./material-you-setup.sh [--scheme dark|light] [--variant V]  cài đặt đầy đủ, CHẠY AS USER (không sudo)
+#   ./pywal/material-you-setup.sh [--scheme dark|light] [--variant V]  cài đặt đầy đủ, CHẠY AS USER (không sudo)
 #   sudo material-you-setup.sh --patch-only                       chỉ vá lại 3 patch v3 (pacman hook gọi mode này)
 #
 #   V: default | vibrant | expressive | "fruit salad" | muted
@@ -22,11 +22,11 @@ MODE="full"
 
 usage() {
     echo "Usage:"
-    echo "  ./material-you-setup.sh [--scheme dark|light] [--variant V]  # full setup, chạy AS USER"
+    echo "  ./pywal/material-you-setup.sh [--scheme dark|light] [--variant V]  # full setup, chạy AS USER"
     echo "      V: default | vibrant | expressive | \"fruit salad\" | muted"
     echo "      (variant của adwmu được ĐỒNG BỘ từ widget kde-material-you-colors;"
     echo "       --variant chỉ là fallback khi không đọc được config của nó)"
-    echo "  sudo ./material-you-setup.sh --patch-only                     # chỉ vá lại (cho pacman hook)"
+    echo "  sudo ./pywal/material-you-setup.sh --patch-only                     # chỉ vá lại (cho pacman hook)"
 }
 
 while [ $# -gt 0 ]; do

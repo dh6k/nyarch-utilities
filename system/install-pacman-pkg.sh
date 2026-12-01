@@ -9,7 +9,7 @@
 # sẽ mở konsole và chạy sudo pacman -U <file>.
 #
 # Cách dùng (bash, trên Arch/Nyarch):
-#   bash install-pacman-pkg.sh
+#   bash system/install-pacman-pkg.sh
 #   ./install-pacman-pkg.sh   # nhờ shebang, cần chmod +x trước
 #
 # Chạy lại được bất cứ lúc nào, ghi đè file cũ giống hệt nhau.
