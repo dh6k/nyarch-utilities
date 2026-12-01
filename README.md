@@ -638,6 +638,32 @@ Bash version, same logic, for machines without fish:
   assets under the same tag. Flag the AUR package out-of-date if it
   404s again.
 
+## install-pacman-pkg.fish / install-pacman-pkg.sh
+
+Add "Install Package with Pacman" to Dolphin's right-click menu for
+local pacman packages (`.pkg.tar.zst` / `.pkg.tar.xz`).
+
+It writes `install-pacman-pkg.desktop` to both places Dolphin reads
+service menus from (`~/.local/share/kio/servicemenus` and
+`~/.local/share/kservices5/ServiceMenus`). Right-clicking a package
+then offers "Install Package with Pacman", which opens konsole and
+runs `sudo pacman -U <file>`.
+
+### Usage
+
+```fish
+fish install-pacman-pkg.fish
+```
+
+Bash version, same result, for machines without fish:
+`install-pacman-pkg.sh` (`bash install-pacman-pkg.sh`). Do NOT run
+the `.fish` file with bash — fish syntax (`for ... end`, `printf`
+with line continuations) is not bash.
+
+Re-running either script overwrites the same desktop file, so it is
+idempotent. Restart Dolphin (or log out and back in) if the menu
+entry does not appear immediately.
+
 ## install-ayugram-obs.fish
 
 Install AyuGram Desktop from maintainer ZhangHua's OBS repo — the fix
