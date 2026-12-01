@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install-pacman-pkg.sh — thêm "Install Package with Pacman" vào menu chuột phải của Dolphin
+# install-pacman-pkg.sh — thêm "Install Package with Pacman" vào menu chuột phải của Dolphin (KDE Plasma)
 # Bản bash, tương đương install-pacman-pkg.fish, cho máy không có fish.
 #
 # Làm gì: ghi install-pacman-pkg.desktop vào cả 2 chỗ Dolphin đọc service menu:

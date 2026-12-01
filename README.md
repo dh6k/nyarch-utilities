@@ -640,11 +640,13 @@ Bash version, same logic, for machines without fish:
 
 ## install-pacman-pkg.fish / install-pacman-pkg.sh
 
-Add "Install Package with Pacman" to Dolphin's right-click menu for
-local pacman packages (`.pkg.tar.zst` / `.pkg.tar.xz`).
+Add "Install Package with Pacman" to Dolphin (KDE Plasma)'s
+right-click menu for local pacman packages (`.pkg.tar.zst` /
+`.pkg.tar.xz`).
 
-It writes `install-pacman-pkg.desktop` to both places Dolphin reads
-service menus from (`~/.local/share/kio/servicemenus` and
+It writes `install-pacman-pkg.desktop` to both places Dolphin on
+KDE Plasma reads service menus from
+(`~/.local/share/kio/servicemenus` and
 `~/.local/share/kservices5/ServiceMenus`). Right-clicking a package
 then offers "Install Package with Pacman", which opens konsole and
 runs `sudo pacman -U <file>`.

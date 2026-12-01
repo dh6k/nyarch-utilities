@@ -1,5 +1,5 @@
 #!/usr/bin/env fish
-# install-pacman-pkg.fish — thêm "Install Package with Pacman" vào menu chuột phải của Dolphin
+# install-pacman-pkg.fish — thêm "Install Package with Pacman" vào menu chuột phải của Dolphin (KDE Plasma)
 # Bản fish, tương đương install-pacman-pkg.sh, cho Nyarch (shell mặc định là fish).
 #
 # Làm gì: ghi install-pacman-pkg.desktop vào cả 2 chỗ Dolphin đọc service menu:
