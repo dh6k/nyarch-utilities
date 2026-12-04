@@ -744,12 +744,19 @@ reach the box's private subnet (172.18.0.0/16) straight through tunnel
 1. Installs `cloudflare-warp` from the AUR (yay, falling back to paru)
    if `warp-cli` is missing
 2. Enables `warp-svc` (`systemctl enable --now`)
-3. Registers the device to team `1b1a6` (`warp-cli registration new`) —
+3. Tells NetworkManager to leave the `CloudflareWARP` interface alone
+   (`/etc/NetworkManager/conf.d/cloudflare-warp.conf` with
+   `unmanaged-devices`, then reload + `nmcli device set ... managed no`).
+   Without this, NetworkManager strips the 172.18.0.0/16 route that
+   warp-svc installs — seen 2026-12-05 00:46: routes flapping in the
+   log, `ip route` empty, ping 100% loss even though WARP's fwmark
+   rule existed
+4. Registers the device to team `1b1a6` (`warp-cli registration new`) —
    this prints an authorization link; open it in a browser, authorize,
    then press Enter to continue (a failed registration is tolerated:
    the machine may already be registered, and the final test tells
    the truth)
-4. Connects WARP (`warp-cli connect`) and verifies the Amsterdam exit:
+5. Connects WARP (`warp-cli connect`) and verifies the Amsterdam exit:
    `curl --socks5-hostname 172.18.3.1:1080 https://api.ipify.org`
    must return 185.244.1.66
 
@@ -782,8 +789,11 @@ fish system/setup-cloudflare-warp.fish --team 1b1a6
 - 2026-12-05, chạy thật trên Nyarch: cài + enroll team 1b1a6 + nối
   WARP đều OK, nhưng route 172.18.0.0/16 không về tới máy (không có
   trong bảng route nào, ping 172.18.3.1 mất 100% dù rule fwmark 65743
-  của WARP có tồn tại), nên test cuối FAIL. Phía box đã verify tốt
-  (route tồn tại, tunnel khỏe, SOCKS5 qua IP LAN ra 185.244.1.66).
+  của WARP có tồn tại), nên test cuối FAIL. Nghi nhất [suy luận]:
+  NetworkManager quản lý interface CloudflareWARP nên tự gỡ route
+  warp-svc cài vào — script đã thêm bước ghi conf unmanaged-devices
+  (2026-12-05 00:51), chờ chạy lại để kiểm chứng. Phía box đã verify
+  tốt (route tồn tại, tunnel khỏe, SOCKS5 qua IP LAN ra 185.244.1.66).
   Lối ra chắc chắn: `cloudflared access tcp --hostname proxy.dh6k.vip
   --listener 127.0.0.1:1080` + SOCKS5 127.0.0.1:1080, không cần WARP.
 

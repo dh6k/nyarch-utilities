@@ -20,6 +20,10 @@
 #   - Nếu chỉ muốn traffic tới box đi qua WARP (còn lại đi đường thường),
 #     đặt Split Tunnels ở dashboard Zero Trust: Settings -> WARP Client
 #     -> Device settings -> Split Tunnels -> Include, chỉ thêm 172.18.0.0/16.
+#   - NetworkManager mà quản lý interface CloudflareWARP thì nó tự gỡ
+#     route 172.18.0.0/16 mà warp-svc cài vào (đã thấy route giật liên
+#     hồi trong log 00:46, `ip route` trống trơn dù rule fwmark của WARP
+#     có tồn tại). Script ghi file conf để NM bỏ qua interface này.
 #
 # Cách dùng (fish, trên Nyarch):
 #   fish system/setup-cloudflare-warp.fish            # cài + đăng ký + nối + test
@@ -99,6 +103,7 @@ end
 if test $dry_run -eq 1
     echo "==> (dry-run) Cài cloudflare-warp qua yay/paru nếu chưa có warp-cli"
     echo "==> (dry-run) sudo systemctl enable --now warp-svc"
+    echo "==> (dry-run) Ghi /etc/NetworkManager/conf.d/cloudflare-warp.conf để NM bỏ qua interface CloudflareWARP + reload NM"
     echo "==> (dry-run) warp-cli registration new $team  (mở link authorize trong trình duyệt)"
     echo "==> (dry-run) warp-cli connect"
     echo "==> (dry-run) Test: curl --socks5-hostname $box_socks https://api.ipify.org (mong đợi $expect_ip)"
@@ -132,6 +137,20 @@ sudo systemctl enable --now warp-svc; or begin
     echo "Không bật được warp-svc." >&2
     exit 1
 end
+
+# 2b. Bảo NetworkManager đừng quản lý interface CloudflareWARP.
+#     NM mà quản lý cái tun này thì nó tự gỡ route 172.18.0.0/16 mà
+#     warp-svc cài vào (đã thấy route giật liên hồi trong log 00:46,
+#     `ip route` trống trơn dù rule fwmark của WARP có tồn tại).
+#     Ghi file conf bền vững + set unmanaged ngay lập tức.
+echo "==> Bảo NetworkManager bỏ qua interface CloudflareWARP ..."
+printf '[keyfile]\nunmanaged-devices=interface-name:CloudflareWARP\n' | sudo tee /etc/NetworkManager/conf.d/cloudflare-warp.conf > /dev/null; or begin
+    echo "Không ghi được file conf NetworkManager." >&2
+    exit 1
+end
+sudo systemctl reload NetworkManager; or echo "    (reload NetworkManager lỗi, cứ tiếp tục.)"
+nmcli device set CloudflareWARP managed no 2>/dev/null
+echo "    (Nếu máy chưa nối WARP thì lệnh nmcli trên báo lỗi, cứ bỏ qua.)"
 
 # 3. Đăng ký vào team (cần authorize trong trình duyệt).
 #    Máy đã đăng ký rồi thì lệnh này lỗi, cứ bỏ qua, bước test sẽ nói thật.
