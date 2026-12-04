@@ -23,6 +23,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`system/install-doh.sh`](#install-dohsh) — System-wide DNS over HTTPS
 - [`system/install-pacman-pkg.fish and install-pacman-pkg.sh`](#install-pacman-pkgfish-and-install-pacman-pkgsh) — Dolphin right-click: Install Package with Pacman
 - [`system/set-fastfetch-logo.fish`](#set-fastfetch-logofish) — Point fastfetch logo at an image
+- [`system/setup-cloudflare-warp.fish`](#setup-cloudflare-warpfish) — Cloudflare WARP client (team 1b1a6) + Amsterdam exit via Box 2
 
 ### Apps
 
@@ -37,7 +38,8 @@ pywal/   material-you-setup.sh, export-pywal-firefox-theme.py,
          sync-pywal-{kitty,ytm-rs,antigravity-native,antigravity-codex},
          install-pywal-{antigravity,ytm-rs}-hook.fish
 system/  install-doh.sh, install-gnome-terminal-shim.sh,
-         install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish
+         install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish,
+         setup-cloudflare-warp.fish
 apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish
 ```
 
@@ -729,6 +731,59 @@ Then run `fastfetch` to check the logo shows up.
   different destination image backs it up, `--restore` restores the
   config, missing config / non-image file / `logo` as a string all
   exit with an error instead of mangling the config.
+
+## setup-cloudflare-warp.fish
+
+Cloudflare WARP client (team 1b1a6) + Amsterdam exit via Box 2 (Nodaroo,
+Amsterdam). WARP enrolls the machine into the Zero Trust team so it can
+reach the box's private subnet (172.18.0.0/16) straight through tunnel
+`box2` — no `cloudflared access tcp` per service anymore.
+
+### What it does
+
+1. Installs `cloudflare-warp` from the AUR (yay, falling back to paru)
+   if `warp-cli` is missing
+2. Enables `warp-svc` (`systemctl enable --now`)
+3. Registers the device to team `1b1a6` (`warp-cli registration new`) —
+   this prints an authorization link; open it in a browser, authorize,
+   then press Enter to continue (a failed registration is tolerated:
+   the machine may already be registered, and the final test tells
+   the truth)
+4. Connects WARP (`warp-cli connect`) and verifies the Amsterdam exit:
+   `curl --socks5-hostname 172.18.3.1:1080 https://api.ipify.org`
+   must return 185.244.1.66
+
+### Usage
+
+```fish
+fish system/setup-cloudflare-warp.fish
+fish system/setup-cloudflare-warp.fish --dry-run
+fish system/setup-cloudflare-warp.fish --check
+fish system/setup-cloudflare-warp.fish --team 1b1a6
+```
+
+### Notes
+
+- Plain WARP (without the box) exits at a Cloudflare edge near VN,
+  not Amsterdam. The Amsterdam exit only happens through the SOCKS5
+  proxy on the box (172.18.3.1:1080).
+- The box cannot NAT (no CAP_NET_ADMIN), so there is no 0.0.0.0/0
+  route through it. Per-app SOCKS5 is the exit mechanism; WARP just
+  makes the box's private IPs reachable.
+- The private network route 172.18.0.0/16 over tunnel `box2` was added
+  with `cloudflared tunnel route ip add` on the box (the tunnel is
+  locally managed, so the dashboard cannot add routes for it).
+- To route only box traffic through WARP, set Split Tunnels in the
+  Zero Trust dashboard (Settings -> WARP Client -> Device settings ->
+  Split Tunnels -> Include, 172.18.0.0/16 only).
+
+### Verified
+
+- Not yet run on a real Nyarch machine (written 2026-12-05 from the
+  verified box side: route 172.18.0.0/16 exists, tunnel box2 is up,
+  SOCKS5 exits at 185.244.1.66). Run it, then check the final test
+  line prints 185.244.1.66.
+
 ## fix-zalo-aur.fish
 
 Fix `zalo-for-linux-bin` failing to build with a 404 from GitHub.
