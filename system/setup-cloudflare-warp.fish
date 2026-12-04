@@ -77,6 +77,7 @@ function test_exit
     set -l got (curl -s --max-time 15 --socks5-hostname $box_socks https://api.ipify.org 2>/dev/null)
     if test -z "$got"
         echo "FAIL: không nối được tới SOCKS5 $box_socks (WARP đã nối chưa? route 172.18.0.0/16 đã thêm chưa?)" >&2
+        echo "Đường khác không cần WARP: cloudflared access tcp --hostname proxy.dh6k.vip --listener 127.0.0.1:1080, rồi SOCKS5 127.0.0.1:1080." >&2
         return 1
     end
     echo "    IP thoát ra: $got"

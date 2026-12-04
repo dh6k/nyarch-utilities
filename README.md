@@ -779,10 +779,13 @@ fish system/setup-cloudflare-warp.fish --team 1b1a6
 
 ### Verified
 
-- Not yet run on a real Nyarch machine (written 2026-12-05 from the
-  verified box side: route 172.18.0.0/16 exists, tunnel box2 is up,
-  SOCKS5 exits at 185.244.1.66). Run it, then check the final test
-  line prints 185.244.1.66.
+- 2026-12-05, chạy thật trên Nyarch: cài + enroll team 1b1a6 + nối
+  WARP đều OK, nhưng route 172.18.0.0/16 không về tới máy (không có
+  trong bảng route nào, ping 172.18.3.1 mất 100% dù rule fwmark 65743
+  của WARP có tồn tại), nên test cuối FAIL. Phía box đã verify tốt
+  (route tồn tại, tunnel khỏe, SOCKS5 qua IP LAN ra 185.244.1.66).
+  Lối ra chắc chắn: `cloudflared access tcp --hostname proxy.dh6k.vip
+  --listener 127.0.0.1:1080` + SOCKS5 127.0.0.1:1080, không cần WARP.
 
 ## fix-zalo-aur.fish
 
