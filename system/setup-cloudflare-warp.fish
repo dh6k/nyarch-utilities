@@ -38,6 +38,7 @@
 set -l team "1b1a6"
 set -l box_socks "172.18.3.1:1080"
 set -l expect_ip "185.244.1.66"
+set -l proxy_user ""
 set -l dry_run 0
 set -l check_only 0
 
@@ -52,15 +53,23 @@ while test $i -le (count $argv)
                 exit 1
             end
             set team $argv[$i]
+        case --proxy-user
+            set i (math $i + 1)
+            if test $i -gt (count $argv)
+                echo "Thiếu giá trị cho --proxy-user (dạng user:pass)" >&2
+                exit 1
+            end
+            set proxy_user $argv[$i]
         case --dry-run
             set dry_run 1
         case --check
             set check_only 1
         case --help -h
-            echo "Usage: fish system/setup-cloudflare-warp.fish [--team <name>] [--dry-run] [--check]"
-            echo "  --team     Zero Trust team (mặc định: 1b1a6)"
-            echo "  --dry-run  chỉ in ra sẽ làm gì, không chạm gì"
-            echo "  --check    kiểm tra WARP + lối ra Amsterdam hiện tại"
+            echo "Usage: fish system/setup-cloudflare-warp.fish [--team <name>] [--proxy-user <user:pass>] [--dry-run] [--check]"
+            echo "  --team       Zero Trust team (mặc định: 1b1a6)"
+            echo "  --proxy-user user:pass của SOCKS5 trên box (proxy đã bật auth từ 2026-12-05; không đưa thì bước test sẽ bỏ qua)"
+            echo "  --dry-run    chỉ in ra sẽ làm gì, không chạm gì"
+            echo "  --check      kiểm tra WARP + lối ra Amsterdam hiện tại"
             exit 0
         case '--*'
             echo "Flag không biết: $arg (xem --help)" >&2
@@ -78,7 +87,11 @@ function test_exit
         echo "Thiếu curl, không test được." >&2
         return 1
     end
-    set -l got (curl -s --max-time 15 --socks5-hostname $box_socks https://api.ipify.org 2>/dev/null)
+    if test -z "$proxy_user"
+        echo "    (Proxy đã bật user/pass auth, chạy với --proxy-user user:pass để test. Bỏ qua bước test.)"
+        return 0
+    end
+    set -l got (curl -s --max-time 15 --socks5-hostname $box_socks --proxy-user $proxy_user https://api.ipify.org 2>/dev/null)
     if test -z "$got"
         echo "FAIL: không nối được tới SOCKS5 $box_socks (WARP đã nối chưa? route 172.18.0.0/16 đã thêm chưa?)" >&2
         echo "Đường khác không cần WARP: cloudflared access tcp --hostname proxy.dh6k.vip --listener 127.0.0.1:1080, rồi SOCKS5 127.0.0.1:1080." >&2
@@ -106,7 +119,7 @@ if test $dry_run -eq 1
     echo "==> (dry-run) Ghi /etc/NetworkManager/conf.d/cloudflare-warp.conf để NM bỏ qua interface CloudflareWARP + reload NM"
     echo "==> (dry-run) warp-cli registration new $team  (mở link authorize trong trình duyệt)"
     echo "==> (dry-run) warp-cli connect"
-    echo "==> (dry-run) Test: curl --socks5-hostname $box_socks https://api.ipify.org (mong đợi $expect_ip)"
+    echo "==> (dry-run) Test: curl --socks5-hostname $box_socks --proxy-user <user:pass> https://api.ipify.org (mong đợi $expect_ip; proxy đã bật auth, không có --proxy-user thì bỏ qua test)"
     exit 0
 end
 

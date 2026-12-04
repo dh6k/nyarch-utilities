@@ -767,6 +767,7 @@ fish system/setup-cloudflare-warp.fish
 fish system/setup-cloudflare-warp.fish --dry-run
 fish system/setup-cloudflare-warp.fish --check
 fish system/setup-cloudflare-warp.fish --team 1b1a6
+fish system/setup-cloudflare-warp.fish --proxy-user dh6k:<mat-khau-proxy>
 ```
 
 ### Notes
