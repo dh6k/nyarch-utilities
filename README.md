@@ -24,6 +24,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`system/install-pacman-pkg.fish and install-pacman-pkg.sh`](#install-pacman-pkgfish-and-install-pacman-pkgsh) — Dolphin right-click: Install Package with Pacman
 - [`system/set-fastfetch-logo.fish`](#set-fastfetch-logofish) — Point fastfetch logo at an image
 - [`system/setup-cloudflare-warp.fish`](#setup-cloudflare-warpfish) — Cloudflare WARP client (team 1b1a6) + Amsterdam exit via Box 2
+- [`system/nyarch-cleanup.fish`](#nyarch-cleanupfish) — Deep system cleanup, non-interactive (v2: pacman cache keep-1, journal 100M/7d, `~/.cache` deep clean, browser cache, trash/tmp, docker prune)
 
 ### Apps
 
@@ -39,7 +40,7 @@ pywal/   material-you-setup.sh, export-pywal-firefox-theme.py,
          install-pywal-{antigravity,ytm-rs}-hook.fish
 system/  install-doh.sh, install-gnome-terminal-shim.sh,
          install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish,
-         setup-cloudflare-warp.fish
+         setup-cloudflare-warp.fish, nyarch-cleanup.fish
 apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish
 ```
 
@@ -797,6 +798,55 @@ fish system/setup-cloudflare-warp.fish --proxy-user dh6k:<mat-khau-proxy>
   tốt (route tồn tại, tunnel khỏe, SOCKS5 qua IP LAN ra 185.244.1.66).
   Lối ra chắc chắn: `cloudflared access tcp --hostname proxy.dh6k.vip
   --listener 127.0.0.1:1080` + SOCKS5 127.0.0.1:1080, không cần WARP.
+
+## nyarch-cleanup.fish
+
+Deep system cleanup, non-interactive. v2, supersedes the v1 script
+(`nyarch-cleanup.fish` in `~/workspace/your_files`, 2026-10-21):
+v1 only touched pacman cache (keep 2), paru cache, journal 200M,
+orphans, flatpak unused, thumbnails and coredumps — and the real run
+on 21/10 showed the machine was already clean there while
+`~/.cache` sat at 4.0G untouched.
+
+### What it does (v2, stronger than v1)
+
+1. Pacman cache: `paccache -rk1` (keep 1 instead of 2) + `-ruk0`
+2. AUR helper cache + clone dir (`paru` / `yay` / plain `pacman -Sc`)
+3. Journal: `--vacuum-size=100M --vacuum-time=7d` (v1: 200M, no time limit)
+4. Orphan packages, auto-removed when present
+5. Flatpak unused
+6. `~/.cache` deep clean — only regenerable dirs: thumbnails,
+   fontconfig, mesa shader cache, icon cache, paru/yay, pip,
+   go-build, npm cache, cargo registry cache, `go clean -cache`,
+   `pip cache purge`
+7. Browser cache (Brave Beta / Helium / Chromium, every profile
+   including Profile 1): only `Cache` / `Code Cache` / `GPUCache`.
+   Skipped entirely while any browser is running, to avoid corrupting
+   a live profile. Cookies, logins, Local Storage and History are
+   never touched
+8. Trash + `/tmp` + `/var/tmp`: files older than 7 days
+9. Rotated logs older than 30 days + coredumps
+10. `docker` / `podman system prune -f` — no `-a`, no `--volumes`
+11. `.pacnew` / `.pacsave`: listed only, never auto-deleted
+
+It refuses to run as root (run as your normal user, it sudos the
+system parts itself) and prints disk usage before/after.
+
+### Usage (fish)
+
+```fish
+fish system/nyarch-cleanup.fish --dry-run  # xem truoc se don cai gi, khong xoa that
+fish system/nyarch-cleanup.fish            # chay that, khong hoi giua chung
+```
+
+### Verified
+
+- 2026-12-09 (VM, fish 3.7.0): `fish -n` syntax OK; `--help` exits 0;
+  `--dry-run` against a fake HOME prints every step and deletes
+  nothing. One live bug caught by the dry-run: `DRY_RUN` was first
+  `set -l`, which fish functions cannot see, so `rm_dir` deleted in
+  dry-run — fixed by making it `set -g`. Not yet run on a real
+  Nyarch machine — run `--dry-run` first there.
 
 ## fix-zalo-aur.fish
 
