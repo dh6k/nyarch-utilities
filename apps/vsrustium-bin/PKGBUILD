@@ -1,0 +1,66 @@
+# Maintainer: dh6k
+# vsrustium-bin — VSRustium / RSCode, VS Code rebuilt in Rust, as a normal
+# pacman package (pacman -Q / -R track it, unlike a tarball in /opt or ~/apps).
+#
+# Upstream: https://github.com/rokartur/rscode
+#   - repo name is "rscode", release name is "VSRustium", binary is "vsrustium".
+#   - main branch already says RSCode 1.150.0, but the latest stable release
+#     (2026-12-10) is VSRustium 1.148.0.4 — this PKGBUILD tracks releases,
+#     not main, so pkgver follows the release tag.
+#   - Linux has no self-update (upstream README), so updating means bumping
+#     pkgver + sha256sums here and rebuilding: makepkg -si (or re-run
+#     apps/install-vsrustium.fish). pacman -Syu alone will NOT update it —
+#     same as every other local / AUR -bin package.
+#
+# Verified 2026-12-12 (tarball downloaded + sha256 checked + contents listed):
+#   - VSRustium-1.148.0.4-linux-x64.tar.gz, 152,773,286 bytes
+#   - sha256 1feb1d7054ec7625d5b0de4ef2aef34a6e135136a199998c742379bd2fea0367
+#   - top dir VSRustium-linux-x64/ holds: vsrustium (ELF), bun,
+#     bin/vsrustium (code.sh wrapper — resolves the binary relative to
+#     itself, so a /usr/bin symlink to it works), vsrustium.png,
+#     com.rokartur.vsrustium.desktop (Exec=vsrustium %F, Icon=vsrustium),
+#     resources/app/ (product.json: applicationName vsrustium,
+#     dataFolderName .vsrustium).
+#   - user data lives in ~/.vsrustium, NOT in /usr/lib — replacing the
+#     package does not wipe settings / extensions.
+#   - no AUR package exists for rscode / vsrustium (checked 2026-12-12),
+#     so this local PKGBUILD is the pacman route until someone publishes one.
+#
+# Build + install on Nyarch (fish):
+#   cd apps/vsrustium-bin && makepkg -si
+#   # or: fish apps/install-vsrustium.fish
+# Remove a manual /opt or ~/apps install first if /usr/bin/vsrustium is
+# already a symlink there — pacman refuses to overwrite files it doesn't own.
+
+pkgname=vsrustium-bin
+pkgver=1.148.0.4
+pkgrel=1
+pkgdesc="Visual Studio Code, rebuilt in Rust (RSCode) — native GPUI editor, VS Code extensions via Open VSX"
+arch=('x86_64')
+url="https://github.com/rokartur/rscode"
+license=('Apache-2.0')
+depends=('glibc' 'gtk3' 'webkit2gtk-4.1' 'openssl')
+provides=('vsrustium' 'rscode')
+conflicts=('vsrustium' 'rscode-bin')
+options=('!strip')
+source=("VSRustium-${pkgver}-linux-x64.tar.gz::https://github.com/rokartur/rscode/releases/download/v${pkgver}/VSRustium-${pkgver}-linux-x64.tar.gz")
+sha256sums=('1feb1d7054ec7625d5b0de4ef2aef34a6e135136a199998c742379bd2fea0367')
+
+package() {
+    install -dm755 "$pkgdir/usr/lib/vsrustium"
+    cp -a "$srcdir/VSRustium-linux-x64/." "$pkgdir/usr/lib/vsrustium/"
+
+    install -dm755 "$pkgdir/usr/bin"
+    ln -s /usr/lib/vsrustium/bin/vsrustium "$pkgdir/usr/bin/vsrustium"
+    ln -s /usr/lib/vsrustium/bin/vsrustium "$pkgdir/usr/bin/rscode"
+
+    install -Dm644 "$srcdir/VSRustium-linux-x64/com.rokartur.vsrustium.desktop" \
+        "$pkgdir/usr/share/applications/com.rokartur.vsrustium.desktop"
+    install -Dm644 "$srcdir/VSRustium-linux-x64/vsrustium.png" \
+        "$pkgdir/usr/share/pixmaps/vsrustium.png"
+
+    if test -f "$srcdir/VSRustium-linux-x64/resources/app/LICENSE.txt"; then
+        install -Dm644 "$srcdir/VSRustium-linux-x64/resources/app/LICENSE.txt" \
+            "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    fi
+}

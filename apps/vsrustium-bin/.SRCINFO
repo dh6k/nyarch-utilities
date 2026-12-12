@@ -1,0 +1,20 @@
+pkgbase = vsrustium-bin
+	pkgdesc = Visual Studio Code, rebuilt in Rust (RSCode) — native GPUI editor, VS Code extensions via Open VSX
+	pkgver = 1.148.0.4
+	pkgrel = 1
+	url = https://github.com/rokartur/rscode
+	arch = x86_64
+	license = Apache-2.0
+	depends = glibc
+	depends = gtk3
+	depends = webkit2gtk-4.1
+	depends = openssl
+	provides = vsrustium
+	provides = rscode
+	conflicts = vsrustium
+	conflicts = rscode-bin
+	options = !strip
+	source = VSRustium-1.148.0.4-linux-x64.tar.gz::https://github.com/rokartur/rscode/releases/download/v1.148.0.4/VSRustium-1.148.0.4-linux-x64.tar.gz
+	sha256sums = 1feb1d7054ec7625d5b0de4ef2aef34a6e135136a199998c742379bd2fea0367
+
+pkgname = vsrustium-bin

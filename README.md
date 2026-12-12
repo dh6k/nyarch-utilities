@@ -30,6 +30,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 
 - [`apps/fix-zalo-aur.fish`](#fix-zalo-aurfish) — Fix Zalo AUR 404 when upstream replaces the asset
 - [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
+- [`apps/vsrustium-bin/PKGBUILD` and `apps/install-vsrustium.fish`](#vsrustium-bin-pkgbuild-and-install-vsrustiumfish) — VSRustium / RSCode (VS Code rebuilt in Rust) as a normal pacman package
 
 ## Layout
 
@@ -41,7 +42,8 @@ pywal/   material-you-setup.sh, export-pywal-firefox-theme.py,
 system/  install-doh.sh, install-gnome-terminal-shim.sh,
          install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish,
          setup-cloudflare-warp.fish, nyarch-cleanup.fish
-apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish
+apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish,
+         install-vsrustium.fish, vsrustium-bin/ (PKGBUILD + .SRCINFO)
 ```
 
 ## After the 2026-12-01 move
@@ -988,4 +990,84 @@ when no pacman/yay/paru process is actually running.
   stdin and hung — fixed by passing the path as `$argv[1]`.
   Not yet run on a real Nyarch machine — run `--dry-run` first
   there, then the real install.
+
+## vsrustium-bin (PKGBUILD) and install-vsrustium.fish
+
+VSRustium / RSCode — VS Code rebuilt in Rust
+([rokartur/rscode](https://github.com/rokartur/rscode)) — installed
+as a normal pacman package instead of a tarball in `/opt` or `~/apps`.
+
+Why a local PKGBUILD: `sudo pacman -S rscode` finds nothing (not in
+the official repos), and there is no AUR package for `rscode` /
+`vsrustium` either (checked 2026-12-12). Upstream only ships a Linux
+`.tar.gz` / AppImage, and the Linux build has no self-update. The
+PKGBUILD wraps the official release tarball, so pacman tracks the
+result: `pacman -Q vsrustium-bin`, `pacman -Ql vsrustium-bin`,
+`pacman -R vsrustium-bin`.
+
+What it installs (VSRustium 1.148.0.4, 2026-12-10 — repo name
+`rscode`, release name `VSRustium`, binary `vsrustium`):
+
+- `/usr/lib/vsrustium/` — the whole extracted tree (binary,
+  `bin/vsrustium` CLI wrapper, `bun`, `resources/app/`)
+- `/usr/bin/vsrustium` and `/usr/bin/rscode` — symlinks to
+  `bin/vsrustium` (the wrapper resolves the binary relative to
+  itself, so the symlinks work)
+- `/usr/share/applications/com.rokartur.vsrustium.desktop`
+  (`Exec=vsrustium %F`, `Icon=vsrustium`) +
+  `/usr/share/pixmaps/vsrustium.png`
+- Depends: `glibc`, `gtk3`, `webkit2gtk-4.1`, `openssl` (per upstream
+  README: glibc 2.39+, WebKitGTK 4.1, GTK 3, OpenSSL 3)
+
+User data lives in `~/.vsrustium`, not in `/usr/lib` — replacing or
+removing the package does not wipe settings / extensions.
+
+### Usage (fish)
+
+```fish
+fish apps/install-vsrustium.fish --dry-run   # xem trước, không đổi gì
+fish apps/install-vsrustium.fish             # build + cài (makepkg -si)
+fish apps/install-vsrustium.fish --check     # gói / binary đã có chưa
+fish apps/install-vsrustium.fish --uninstall # sudo pacman -R vsrustium-bin
+```
+
+Or by hand, same result:
+
+```fish
+cd apps/vsrustium-bin && makepkg -si
+```
+
+If a manual install already exists (`/opt/vsrustium`, or a
+`/usr/bin/vsrustium` symlink pacman does not own), remove it first —
+pacman refuses to overwrite files it does not own:
+
+```fish
+sudo rm -rf /opt/vsrustium
+sudo rm -f /usr/bin/vsrustium /usr/bin/rscode
+```
+
+### Update
+
+`pacman -Syu` will NOT update this package — it is a local PKGBUILD,
+not a repo/AUR package. To update: bump `pkgver` + `sha256sums` in
+`apps/vsrustium-bin/PKGBUILD` to the new release (tag `v<version>`,
+asset `VSRustium-<version>-linux-x64.tar.gz`, sha256 from the release
+notes), update `.SRCINFO` to match, then rebuild:
+
+```fish
+cd apps/vsrustium-bin && makepkg -si
+```
+
+### Verified
+
+- 2026-12-12 (VM): tarball downloaded, sha256
+  `1feb1d7054ec7625d5b0de4ef2aef34a6e135136a199998c742379bd2fea0367`
+  matches the release notes; contents listed — top dir
+  `VSRustium-linux-x64/` with `vsrustium`, `bun`, `bin/vsrustium`,
+  `vsrustium.png`, `com.rokartur.vsrustium.desktop`,
+  `resources/app/product.json` (`applicationName: vsrustium`,
+  `dataFolderName: .vsrustium`); `PKGBUILD` passes `bash -n`.
+  Not yet built on a real Nyarch machine — `makepkg` / `pacman`
+  do not exist on this VM, so run `--dry-run` first there, then
+  the real install.
 
