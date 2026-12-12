@@ -138,10 +138,24 @@ if test -e /usr/bin/vsrustium
         set conflict 1
     end
 end
+# File .desktop / icon chép tay cũng xung đột y hệt: pacman từ chối ghi
+# đè file nó không sở hữu, nên phải dọn luôn (gặp thật 2026-12-12:
+# .desktop chép tay vào /usr/share/applications, icon chép tay vào
+# hicolor, gói chưa cài mà icon đã trống cả launcher lẫn taskbar).
+for f in /usr/share/applications/com.rokartur.vsrustium.desktop /usr/share/icons/hicolor/512x512/apps/vsrustium.png /usr/share/pixmaps/vsrustium.png
+    if test -e $f
+        if not pacman -Qo $f >/dev/null 2>&1
+            echo "Xung đột: $f đã có nhưng không thuộc về gói pacman nào." >&2
+            set conflict 1
+        end
+    end
+end
 if test $conflict -eq 1
     echo "Dọn bản tay trước rồi chạy lại script:" >&2
     echo "  sudo rm -rf /opt/vsrustium" >&2
     echo "  sudo rm -f /usr/bin/vsrustium /usr/bin/rscode" >&2
+    echo "  sudo rm -f /usr/share/applications/com.rokartur.vsrustium.desktop" >&2
+    echo "  sudo rm -f /usr/share/icons/hicolor/512x512/apps/vsrustium.png /usr/share/pixmaps/vsrustium.png" >&2
     echo "(settings/extension trong ~/.vsrustium không bị ảnh hưởng.)" >&2
     exit 1
 end

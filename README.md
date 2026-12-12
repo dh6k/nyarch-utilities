@@ -1037,13 +1037,16 @@ Or by hand, same result:
 cd apps/vsrustium-bin && makepkg -si
 ```
 
-If a manual install already exists (`/opt/vsrustium`, or a
-`/usr/bin/vsrustium` symlink pacman does not own), remove it first —
-pacman refuses to overwrite files it does not own:
+If a manual install already exists (`/opt/vsrustium`, a
+`/usr/bin/vsrustium` symlink, or a hand-copied `.desktop` / icon
+pacman does not own), remove it first — pacman refuses to overwrite
+files it does not own:
 
 ```fish
 sudo rm -rf /opt/vsrustium
 sudo rm -f /usr/bin/vsrustium /usr/bin/rscode
+sudo rm -f /usr/share/applications/com.rokartur.vsrustium.desktop
+sudo rm -f /usr/share/icons/hicolor/512x512/apps/vsrustium.png /usr/share/pixmaps/vsrustium.png
 ```
 
 ### Update
