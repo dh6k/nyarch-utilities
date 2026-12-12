@@ -1,7 +1,7 @@
 pkgbase = vsrustium-bin
 	pkgdesc = Visual Studio Code, rebuilt in Rust (RSCode) — native GPUI editor, VS Code extensions via Open VSX
 	pkgver = 1.148.0.4
-	pkgrel = 1
+	pkgrel = 2
 	url = https://github.com/rokartur/rscode
 	arch = x86_64
 	license = Apache-2.0

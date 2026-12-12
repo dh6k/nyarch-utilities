@@ -34,7 +34,7 @@
 
 pkgname=vsrustium-bin
 pkgver=1.148.0.4
-pkgrel=1
+pkgrel=2
 pkgdesc="Visual Studio Code, rebuilt in Rust (RSCode) — native GPUI editor, VS Code extensions via Open VSX"
 arch=('x86_64')
 url="https://github.com/rokartur/rscode"
@@ -58,6 +58,12 @@ package() {
         "$pkgdir/usr/share/applications/com.rokartur.vsrustium.desktop"
     install -Dm644 "$srcdir/VSRustium-linux-x64/vsrustium.png" \
         "$pkgdir/usr/share/pixmaps/vsrustium.png"
+    # Icon itself is fine (512x512 RGBA, orange square + black cursor,
+    # verified 2026-12-12) — but pixmaps alone did not show up on KDE
+    # Plasma here, so also install it into the hicolor theme where the
+    # launcher / taskbar actually look.
+    install -Dm644 "$srcdir/VSRustium-linux-x64/vsrustium.png" \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps/vsrustium.png"
 
     if test -f "$srcdir/VSRustium-linux-x64/resources/app/LICENSE.txt"; then
         install -Dm644 "$srcdir/VSRustium-linux-x64/resources/app/LICENSE.txt" \
