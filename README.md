@@ -24,7 +24,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`system/install-pacman-pkg.fish and install-pacman-pkg.sh`](#install-pacman-pkgfish-and-install-pacman-pkgsh) — Dolphin right-click: Install Package with Pacman
 - [`system/set-fastfetch-logo.fish`](#set-fastfetch-logofish) — Point fastfetch logo at an image
 - [`system/setup-cloudflare-warp.fish`](#setup-cloudflare-warpfish) — Cloudflare WARP client (team 1b1a6) + Amsterdam exit via Box 2
-- [`system/nyarch-cleanup.fish`](#nyarch-cleanupfish) — Deep system cleanup, non-interactive (v2: pacman cache keep-1, journal 100M/7d, `~/.cache` deep clean, browser cache, trash/tmp, docker prune)
+- [`system/nyarch-cleanup.fish`](#nyarch-cleanupfish) — Deep system cleanup, non-interactive (v3: pacman cache keep-1, journal 100M/7d, `~/.cache` + Gradle/Arduino/Discord cache, browser cache incl. `~/.cache`, Trash only >7 days by DeletionDate, orphans list-only, docker prune)
 
 ### Apps
 
@@ -803,30 +803,44 @@ fish system/setup-cloudflare-warp.fish --proxy-user dh6k:<mat-khau-proxy>
 
 ## nyarch-cleanup.fish
 
-Deep system cleanup, non-interactive. v2, supersedes the v1 script
-(`nyarch-cleanup.fish` in `~/workspace/your_files`, 2026-10-21):
-v1 only touched pacman cache (keep 2), paru cache, journal 200M,
-orphans, flatpak unused, thumbnails and coredumps — and the real run
-on 21/10 showed the machine was already clean there while
-`~/.cache` sat at 4.0G untouched.
+Deep system cleanup, non-interactive. v3, supersedes v2
+(2026-12-09), which superseded the v1 script
+(`nyarch-cleanup.fish` in `~/workspace/your_files`, 2026-10-21).
+A read-only disk audit on 2026-12-14 (root 38% used, 222G free;
+`/mnt/data` NTFS 96% full) exposed three v2 problems v3 fixes:
+Trash was emptied regardless of age despite the ">7 days" comment
+(a 1-day-old 2.89G Zalo backup was in there), orphans were
+auto-removed including directly-used tools (`go`, `uv`, `boost`,
+`ccache`), and browser cache cleaning missed the ~3.4G Brave/Helium
+cache under `~/.cache` while pointing at a wrong Helium config path
+(`~/.config/helium` instead of `~/.config/net.imput.helium`).
 
-### What it does (v2, stronger than v1)
+### What it does (v3)
 
 1. Pacman cache: `paccache -rk1` (keep 1 instead of 2) + `-ruk0`
 2. AUR helper cache + clone dir (`paru` / `yay` / plain `pacman -Sc`)
-3. Journal: `--vacuum-size=100M --vacuum-time=7d` (v1: 200M, no time limit)
-4. Orphan packages, auto-removed when present
+3. Journal: `--vacuum-size=100M --vacuum-time=7d`
+4. Orphan packages: **listed only** by default, with a hint to mark
+   directly-used tools explicit (`pacman -D --asexplicit`). Removed
+   only with the explicit `--remove-orphans` flag
 5. Flatpak unused
-6. `~/.cache` deep clean — only regenerable dirs: thumbnails,
-   fontconfig, mesa shader cache, icon cache, paru/yay, pip,
-   go-build, npm cache, cargo registry cache, `go clean -cache`,
-   `pip cache purge`
-7. Browser cache (Brave Beta / Helium / Chromium, every profile
-   including Profile 1): only `Cache` / `Code Cache` / `GPUCache`.
-   Skipped entirely while any browser is running, to avoid corrupting
-   a live profile. Cookies, logins, Local Storage and History are
-   never touched
-8. Trash + `/tmp` + `/var/tmp`: files older than 7 days
+6. Regenerable caches: `~/.cache` deep clean (thumbnails, fontconfig,
+   mesa shader cache, icon cache, paru/yay, pip, go-build, pnpm,
+   Bazaar, tracker3, lollypop), Gradle `~/.gradle/caches` (skipped
+   while GradleDaemon runs), Arduino `~/.arduino15/staging`,
+   Discord/Discord PTB `Cache` (skipped while Discord runs; Serein
+   untouched), `uv cache clean`, `pnpm store prune` (unreferenced
+   packages only), npm cache, cargo registry cache,
+   `go clean -cache`, `pip cache purge`
+7. Browser cache (Brave Beta / Helium / Chromium): the big
+   `~/.cache/BraveSoftware` and `~/.cache/net.imput.helium` dirs plus
+   per-profile `Cache` / `Code Cache` / `GPUCache` under the real
+   config paths. Skipped entirely while any browser is running.
+   Cookies, logins, Local Storage and History are never touched
+8. Trash: only items whose `.trashinfo` `DeletionDate` is older than
+   7 days (file mtime is not trusted — an old file trashed yesterday
+   stays). Items with no readable deletion date are kept.
+   `/tmp` + `/var/tmp`: files older than 7 days
 9. Rotated logs older than 30 days + coredumps
 10. `docker` / `podman system prune -f` — no `-a`, no `--volumes`
 11. `.pacnew` / `.pacsave`: listed only, never auto-deleted
@@ -837,18 +851,28 @@ system parts itself) and prints disk usage before/after.
 ### Usage (fish)
 
 ```fish
-fish system/nyarch-cleanup.fish --dry-run  # xem truoc se don cai gi, khong xoa that
-fish system/nyarch-cleanup.fish            # chay that, khong hoi giua chung
+fish system/nyarch-cleanup.fish --dry-run         # xem truoc se don cai gi, khong xoa that
+fish system/nyarch-cleanup.fish                   # chay that, orphan chi liet ke
+fish system/nyarch-cleanup.fish --remove-orphans  # go luon orphan package
 ```
 
 ### Verified
 
-- 2026-12-09 (VM, fish 3.7.0): `fish -n` syntax OK; `--help` exits 0;
-  `--dry-run` against a fake HOME prints every step and deletes
-  nothing. One live bug caught by the dry-run: `DRY_RUN` was first
-  `set -l`, which fish functions cannot see, so `rm_dir` deleted in
-  dry-run — fixed by making it `set -g`. Not yet run on a real
-  Nyarch machine — run `--dry-run` first there.
+- 2026-12-14 (VM, fish 3.7.0, v3): `fish -n` syntax OK; `--help`
+  exits 0; `--dry-run` against a fake HOME with Trash fixtures
+  (30-day-old item, 1-day-old `backup_zalo.zip`, item with no
+  `DeletionDate`) targeted only the 30-day-old item, kept the other
+  two, hit the new Gradle/Arduino/Discord and
+  `~/.cache/BraveSoftware` + `~/.cache/net.imput.helium` paths, and
+  deleted nothing. The extracted `clean_trash` function was also run
+  for real against the same fake HOME: only the old item and its
+  `.trashinfo` were removed. Not yet run on a real Nyarch machine —
+  run `--dry-run` first there.
+- 2026-12-09 (VM, fish 3.7.0, v2): `fish -n` syntax OK; `--help`
+  exits 0; `--dry-run` against a fake HOME prints every step and
+  deletes nothing. One live bug caught by the dry-run: `DRY_RUN` was
+  first `set -l`, which fish functions cannot see, so `rm_dir`
+  deleted in dry-run — fixed by making it `set -g`.
 
 ## fix-zalo-aur.fish
 
