@@ -1234,5 +1234,11 @@ fish apps/update-ytm-rs-nightly.fish                      # later nightlies
   and `linux/install.sh` read for the package layout, the
   `pacman.txt` marker, and uninstall keeping settings/keyring.
   The jq asset filter was tested on synthetic release JSON in the VM.
-- Not yet run on a real Nyarch machine (no fish in the VM to
-  syntax-check either). Run `--dry-run --migrate` first there.
+- 2026-12-19 (Nyarch, real run): `--migrate` switched the user
+  install to the pacman package, `ytm-rs 1:0.4.3nightly.20261218-1`
+  at `/usr/bin/ytm-rs`. Same day the script learned to stop when
+  already on the newest nightly, download to a `.part` file, and
+  verify the asset's sha256 against the GitHub API digest (the
+  20261218 asset carries one); that patch's download path only runs
+  when a newer nightly exists, and fish syntax was not checked in
+  the VM (no fish there).

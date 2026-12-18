@@ -61,6 +61,7 @@ end
 set -l tag (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].tag_name // empty')
 set -l asset_name (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .name' | head -1)
 set -l asset_url (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .browser_download_url' | head -1)
+set -l asset_digest (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .digest // empty' | head -1)
 
 if test -z "$tag" -o -z "$asset_url"
     echo "Không tìm thấy nightly release kèm .pkg.tar.zst trong 15 release gần nhất."
@@ -71,6 +72,18 @@ echo "Nightly mới nhất : $tag"
 echo "Asset            : $asset_name"
 echo "Đang cài         : "(pacman -Q ytm-rs 2>/dev/null; or echo "chưa có package ytm-rs")
 
+# Tag v0.4.3-nightly.20261218 <-> pacman 1:0.4.3nightly.20261218-1
+set -l want (string replace -r '^v' '' -- $tag | string replace -- '-nightly.' 'nightly.')
+set -l installed_q (pacman -Q ytm-rs 2>/dev/null)
+if test -n "$installed_q"
+    set -l installed_ver (string split ' ' -- $installed_q)[2]
+    set installed_ver (string replace -r '^[0-9]+:' '' -- $installed_ver | string replace -r '-[0-9]+$' '')
+    if test "$installed_ver" = "$want"
+        echo "Đã ở nightly mới nhất ($want), không cần cài lại."
+        exit 0
+    end
+end
+
 if test $dry_run -eq 1
     echo "[dry-run] tải $asset_url"
     echo "[dry-run] sudo pacman -U ~/.cache/ytm-rs-nightly/$asset_name"
@@ -79,10 +92,34 @@ end
 
 set -l cache ~/.cache/ytm-rs-nightly
 mkdir -p $cache
+set -l expected_sha ""
+if test -n "$asset_digest"
+    set expected_sha (string replace -- 'sha256:' '' $asset_digest)
+end
+
+# File cache co san ma sai digest (tai dut lan truoc) thi bo, tai lai.
+if test -f $cache/$asset_name -a -n "$expected_sha"
+    if test (sha256sum $cache/$asset_name | cut -d' ' -f1) != "$expected_sha"
+        echo "Cache $asset_name sai sha256, xóa để tải lại."
+        rm -f $cache/$asset_name
+    end
+end
+
 if not test -f $cache/$asset_name
     echo "Tải $asset_name ..."
-    curl -fL -o $cache/$asset_name $asset_url
-    or exit 1
+    curl -fL -o $cache/$asset_name.part $asset_url
+    or begin
+        rm -f $cache/$asset_name.part
+        exit 1
+    end
+    if test -n "$expected_sha"
+        if test (sha256sum $cache/$asset_name.part | cut -d' ' -f1) != "$expected_sha"
+            echo "File tải về sai sha256 (kỳ vọng $expected_sha), không cài."
+            rm -f $cache/$asset_name.part
+            exit 1
+        end
+    end
+    mv $cache/$asset_name.part $cache/$asset_name
 end
 
 sudo pacman -U $cache/$asset_name
