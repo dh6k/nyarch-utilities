@@ -32,6 +32,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
 - [`apps/vsrustium-bin/PKGBUILD` and `apps/install-vsrustium.fish`](#vsrustium-bin-pkgbuild-and-install-vsrustiumfish) — VSRustium / RSCode (VS Code rebuilt in Rust) as a normal pacman package
 - [`apps/install-equicord-phoenix.fish`](#install-equicord-phoenixfish) — Equicord-2 devbuild loader for Discord Phoenix + launcher
+- [`apps/update-ytm-rs-nightly.fish`](#update-ytm-rs-nightlyfish) — ytm-rs nightly as a pacman package, straight from upstream releases
 
 ## Layout
 
@@ -45,7 +46,7 @@ system/  install-doh.sh, install-gnome-terminal-shim.sh,
          setup-cloudflare-warp.fish, nyarch-cleanup.fish
 apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish,
          install-vsrustium.fish, vsrustium-bin/ (PKGBUILD + .SRCINFO),
-         install-equicord-phoenix.fish
+         install-equicord-phoenix.fish, update-ytm-rs-nightly.fish
 ```
 
 ## After the 2026-12-01 move
@@ -1195,3 +1196,43 @@ the new lib to load.
   stub in the VM test. Run `--dry-run` first there, then the real
   install, then check `~/.local/share/equicord/equicord.log` after
   the first launch.
+
+## update-ytm-rs-nightly.fish
+
+ytm-rs on the nightly channel, managed by pacman instead of the
+self-updating user install in `~/.local/lib/ytm-rs`. The AUR
+`ytm-rs-nightly-bin` only moves when its maintainer bumps it by hand
+(it sat at `0.4.2nightly.20261209` while upstream was already on
+`0.4.3-nightly.20261216`), and `ytm-rs-bin` stable would be a
+downgrade from nightly. This script asks the GitHub API for the
+newest nightly prerelease, downloads its `.pkg.tar.zst` asset, and
+installs it with `pacman -U`. It is the upstream binary, so Last.fm
+keeps working; the package's `pacman.txt` marker turns the app's
+self-updater off.
+
+Settings in `~/.local/share/ytm-rs` (including the pywal
+`theme.conf`) and sign-ins in the keyring are kept. The user install
+must be removed first, otherwise `~/.local/bin` shadows `/usr/bin`
+and the old build keeps launching; `--migrate` backs the data up and
+runs upstream's `install.sh --uninstall` (which also removes the
+autostart entry — re-enable it in Settings afterwards).
+
+### Usage (fish)
+
+```fish
+sudo pacman -S jq   # one-time dependency
+fish apps/update-ytm-rs-nightly.fish --dry-run --migrate  # preview
+fish apps/update-ytm-rs-nightly.fish --migrate            # first switch
+fish apps/update-ytm-rs-nightly.fish                      # later nightlies
+```
+
+### Verified
+
+- 2026-12-19: AUR `ytm-rs-nightly-bin` checked at
+  `0.4.2nightly.20261209-1` (last updated 2026-12-09) against
+  upstream nightly `v0.4.3-nightly.20261216`; upstream `linux/arch.sh`
+  and `linux/install.sh` read for the package layout, the
+  `pacman.txt` marker, and uninstall keeping settings/keyring.
+  The jq asset filter was tested on synthetic release JSON in the VM.
+- Not yet run on a real Nyarch machine (no fish in the VM to
+  syntax-check either). Run `--dry-run --migrate` first there.
