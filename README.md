@@ -31,6 +31,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`apps/fix-zalo-aur.fish`](#fix-zalo-aurfish) — Fix Zalo AUR 404 when upstream replaces the asset
 - [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
 - [`apps/vsrustium-bin/PKGBUILD` and `apps/install-vsrustium.fish`](#vsrustium-bin-pkgbuild-and-install-vsrustiumfish) — VSRustium / RSCode (VS Code rebuilt in Rust) as a normal pacman package
+- [`apps/install-equicord-phoenix.fish`](#install-equicord-phoenixfish) — Equicord-2 devbuild loader for Discord Phoenix + launcher
 
 ## Layout
 
@@ -43,7 +44,8 @@ system/  install-doh.sh, install-gnome-terminal-shim.sh,
          install-pacman-pkg.fish/.sh, set-fastfetch-logo.fish,
          setup-cloudflare-warp.fish, nyarch-cleanup.fish
 apps/    fix-zalo-aur.fish/.sh, install-ayugram-obs.fish,
-         install-vsrustium.fish, vsrustium-bin/ (PKGBUILD + .SRCINFO)
+         install-vsrustium.fish, vsrustium-bin/ (PKGBUILD + .SRCINFO),
+         install-equicord-phoenix.fish
 ```
 
 ## After the 2026-12-01 move
@@ -1098,3 +1100,98 @@ cd apps/vsrustium-bin && makepkg -si
   do not exist on this VM, so run `--dry-run` first there, then
   the real install.
 
+## install-equicord-phoenix.fish
+
+Equicord-2 (`Equicord/Equicord-2`) for Discord Phoenix, the devbuild
+way: download the prebuilt `libequicord.so` from upstream's `devbuild`
+release and create a launcher. No Rust/Node/pnpm/just toolchain, no
+building from source.
+
+What this actually is, plainly:
+
+- Equicord-2 is not a standalone app and not the old Electron
+  Equicord. It is a loader injected into Discord Phoenix (Discord's
+  native Rust desktop client) via `LD_PRELOAD`. Without Phoenix, the
+  `.so` does nothing.
+- Upstream says it is not production ready and there are no stable
+  releases. The `devbuild` release is rebuilt by CI from `main` on
+  every push and its tag is force-moved, so there is no version to
+  pin: updating means re-running this script.
+- On Linux, plugins / gateway events / settings pages work; message
+  hooks, REST, toasts, the typing hook and devtools are not ported
+  yet.
+- Client mods violate Discord's Terms of Service (upstream states
+  this in its README). Account risk is on whoever runs this.
+- A Phoenix update can break the loader's locators at any time. The
+  stock Phoenix launcher is left untouched as the fallback: plain
+  `discord-phoenix` runs without Equicord.
+- Do not preload Sunbird into the same Phoenix alongside Equicord
+  [Inference: two loaders hooking one process will step on each
+  other]. The AUR `discord-phoenix` package already patches the
+  account access gate, so Sunbird is not needed to open it.
+
+### What it does
+
+1. Finds Discord Phoenix (PATH, `/opt/discord-phoenix/...`). If it is
+   missing, installs the AUR `discord-phoenix` package with paru/yay
+   when a helper exists; without a helper it stops and prints the
+   manual `makepkg -si` route. `--skip-phoenix` skips this step and
+   points the launcher at `/usr/bin/discord-phoenix`.
+2. Downloads `libequicord.so` from the `devbuild` release to a temp
+   file, checks it is an ELF of plausible size, then replaces
+   `~/.local/share/equicord/libequicord.so` (previous copy kept as
+   `libequicord.so.bak`). A failed download leaves the old lib intact.
+3. Writes launchers `~/.local/bin/discord-phoenix-equicord` and
+   `~/.local/share/applications/discord-phoenix-equicord.desktop`,
+   both running `env LD_PRELOAD=<lib> <phoenix>`.
+4. Records URL, sha256, download date and Phoenix path in
+   `~/.local/share/equicord/devbuild-info.txt`. Loader log:
+   `~/.local/share/equicord/equicord.log`.
+
+### Usage (fish)
+
+```fish
+fish apps/install-equicord-phoenix.fish --dry-run   # preview, changes nothing
+fish apps/install-equicord-phoenix.fish             # install / update
+fish apps/install-equicord-phoenix.fish --check     # report state, changes nothing
+fish apps/install-equicord-phoenix.fish --launch    # install, then open Phoenix
+fish apps/install-equicord-phoenix.fish --uninstall # remove lib + launchers only
+fish apps/install-equicord-phoenix.fish --phoenix-bin /path/to/discord-phoenix
+```
+
+`--uninstall` keeps Equicord settings/logs in
+`~/.local/share/equicord` and keeps the `discord-phoenix` package;
+remove that separately with `sudo pacman -R discord-phoenix` if
+wanted.
+
+### Update
+
+Re-run the script. It re-downloads the current `devbuild` lib, keeps
+the previous one as `libequicord.so.bak`, and rewrites the launchers.
+Close Phoenix fully and reopen it through the Equicord launcher for
+the new lib to load.
+
+### Verified
+
+- 2026-12-18: upstream README/justfile/release workflow read at
+  `main` `da66399`; the `devbuild` tag points at that same commit and
+  the release workflow uploads `libequicord.so` built on
+  `ubuntu-latest`. AUR `discord-phoenix` PKGBUILD read the same day:
+  2.0.101686-1, access gate patched, binary
+  `/opt/discord-phoenix/bin/discord-phoenix` with a
+  `/usr/bin/discord-phoenix` symlink, desktop icon
+  `com.discord.libdiscord`.
+- 2026-12-18 (VM): the `devbuild` download URL serves a real asset —
+  31,281,600 bytes, ELF 64-bit x86-64 shared object, sha256
+  `6da921c82cf441ff41783f4a9643776bc481deef791f6d02a3661556d9d0d78e`
+  (will change on the next upstream push; that is the point of
+  devbuild). Script syntax-checked with fish 4.9.3 and run against a
+  fake HOME with stub Phoenix/curl: `--dry-run`, `--check`,
+  `--phoenix-bin=...`, missing-Phoenix error, real install
+  (lib + info + CLI/desktop launchers, wrapper passes `LD_PRELOAD`
+  through), failed download keeping the old lib, and `--uninstall`
+  all pass.
+- Not yet run on a real Nyarch machine, and Phoenix itself was a
+  stub in the VM test. Run `--dry-run` first there, then the real
+  install, then check `~/.local/share/equicord/equicord.log` after
+  the first launch.
