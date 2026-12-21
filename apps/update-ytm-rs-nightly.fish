@@ -106,7 +106,13 @@ set -l asset_digest ""
 set -l want ""
 for line in $candidates
     set -l f (string split \t -- $line)
-    set -l ver (string replace -r '^(aeri|ytm-rs)-' '' -- $f[3] | string replace -r '-[0-9]+-x86_64\.pkg\.tar\.zst$' '')
+    # Pattern bắt đầu bằng '-' phải có '--' đứng trước, không là fish
+    # hiểu thành option và ver thành rỗng (lỗi dry-run 21/12/2026).
+    set -l ver (string replace -r '^(aeri|ytm-rs)-' '' -- $f[3] | string replace -r -- '-[0-9]+-x86_64\.pkg\.tar\.zst$' '')
+    if test -z "$ver"
+        echo "Không đọc được version từ tên asset: $f[3]"
+        exit 1
+    end
     if test -z "$want"; or test (vercmp $ver $want) -gt 0
         set tag $f[1]
         set channel $f[2]
@@ -126,12 +132,16 @@ echo "Đang cài         : "(pacman -Q ytm-rs 2>/dev/null; or echo "chưa có pa
 set -l installed_q (pacman -Q ytm-rs 2>/dev/null)
 if test -n "$installed_q"
     set -l installed_ver (string split ' ' -- $installed_q)[2]
-    set installed_ver (string replace -r '^[0-9]+:' '' -- $installed_ver | string replace -r '-[0-9]+$' '')
+    set installed_ver (string replace -r '^[0-9]+:' '' -- $installed_ver | string replace -r -- '-[0-9]+$' '')
+    if test -z "$installed_ver"
+        echo "Không đọc được version đang cài từ: $installed_q"
+        exit 1
+    end
     set -l cmp (vercmp $want $installed_ver)
-    if test $cmp -eq 0
+    if test "$cmp" -eq 0
         echo "Đã ở bản mới nhất ($want), không cần cài lại."
         exit 0
-    else if test $cmp -lt 0
+    else if test "$cmp" -lt 0
         echo "Bản đang cài ($installed_ver) còn mới hơn bản mới nhất trên GitHub ($want), không downgrade."
         exit 0
     end

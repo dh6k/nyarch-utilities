@@ -1254,6 +1254,11 @@ fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightl
   the `aeri-*` asset over its identical `ytm-rs-*` copy, and refuses
   to downgrade. The jq candidate filter was tested in the VM on
   synthetic release JSON (stable/nightly mix, draft and pkg-less
-  releases excluded, duplicate `aeri-*`/`ytm-rs-*` assets); fish
-  syntax still not checked in the VM — run `--dry-run` first on
-  Nyarch.
+  releases excluded, duplicate `aeri-*`/`ytm-rs-*` assets). The first
+  Nyarch `--dry-run` the same day caught a real bug the VM test could
+  not: a `string replace` regex starting with `-` is parsed as an
+  option unless `--` precedes it, which emptied every candidate
+  version and made the script pick the oldest release in the list.
+  Fixed by adding `--` (also in the older installed-version parsing,
+  which had the same latent bug) and by aborting when a version
+  cannot be parsed instead of comparing empty strings.
