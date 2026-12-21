@@ -1,16 +1,22 @@
 #!/usr/bin/env fish
-# ytm-rs nightly qua pacman, không qua AUR:
+# ytm-rs (nay hiển thị là Aeri) qua pacman, không qua AUR:
 # AUR ytm-rs-nightly-bin chỉ cập nhật khi maintainer bump tay (từng kẹt
 # ở bản 09/12/2026 trong khi upstream đã ra nightly 16/12), còn script
-# này lấy thẳng .pkg.tar.zst của nightly release mới nhất trên GitHub
-# rồi pacman -U. Binary upstream nên Last.fm còn nguyên.
+# này lấy thẳng .pkg.tar.zst từ GitHub releases rồi pacman -U. Binary
+# upstream nên Last.fm còn nguyên.
+#
+# Script xét TẤT CẢ release gần nhất, cả stable lẫn nightly, chọn bản
+# có version cao nhất (so bằng vercmp của pacman) và chỉ cài khi bản đó
+# mới hơn bản đang cài — không bao giờ downgrade. Ví dụ stable 0.5.0
+# thắng nightly 0.4.3nightly.20261220, còn nightly của đời sau lại
+# thắng stable đời trước.
 #
 # Dùng:
 #   fish apps/update-ytm-rs-nightly.fish --dry-run  # xem trước, không đổi gì
 #   fish apps/update-ytm-rs-nightly.fish --migrate  # lần đầu: backup data,
 #                                                   # gỡ bản user, cài package
-#   fish apps/update-ytm-rs-nightly.fish            # lên nightly mới nhất
-# Cần: curl, jq
+#   fish apps/update-ytm-rs-nightly.fish            # lên bản mới nhất
+# Cần: curl, jq, vercmp (có sẵn trong gói pacman)
 
 set -g dry_run 0
 if contains -- --dry-run $argv
@@ -19,6 +25,10 @@ end
 
 if not command -q jq
     echo "Thiếu jq: sudo pacman -S jq"
+    exit 1
+end
+if not command -q vercmp
+    echo "Thiếu vercmp (thường có sẵn trong gói pacman)."
     exit 1
 end
 
@@ -52,34 +62,77 @@ if test -x ~/.local/lib/ytm-rs/install.sh
     end
 end
 
-set -l json (curl -fsSL "https://api.github.com/repos/grapedjuice/ytm-rs/releases?per_page=15")
+set -l json (curl -fsSL "https://api.github.com/repos/grapedjuice/ytm-rs/releases?per_page=30")
 or begin
     echo "Không gọi được GitHub API (rate limit 60 req/giờ/IP nếu không token)."
     exit 1
 end
 
-set -l tag (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].tag_name // empty')
-set -l asset_name (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .name' | head -1)
-set -l asset_url (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .browser_download_url' | head -1)
-set -l asset_digest (printf '%s' $json | jq -r '[.[] | select(.prerelease and (.tag_name | contains("nightly")))][0].assets[] | select(.name | endswith(".pkg.tar.zst")) | .digest // empty' | head -1)
+# Mỗi release (stable lẫn nightly, bỏ draft) kèm .pkg.tar.zst thành một
+# dòng TSV: tag, kênh, tên asset, URL, digest. Release từ khi đổi tên
+# Aeri có cả asset aeri-* lẫn bản sao ytm-rs-* giống hệt — ưu tiên aeri-*.
+set -l candidates (printf '%s' $json | jq -r '
+    .[]
+    | select(.draft | not)
+    | (.assets // []
+       | map(select(.name | endswith(".pkg.tar.zst")))
+       | sort_by(if .name | startswith("aeri-") then 0 else 1 end)
+       | .[0]) as $asset
+    | select($asset != null)
+    | [ .tag_name,
+        (if .tag_name | contains("nightly") then "nightly"
+         elif .prerelease then "prerelease"
+         else "stable" end),
+        $asset.name,
+        $asset.browser_download_url,
+        ($asset.digest // "") ]
+    | @tsv')
 
-if test -z "$tag" -o -z "$asset_url"
-    echo "Không tìm thấy nightly release kèm .pkg.tar.zst trong 15 release gần nhất."
+if test (count $candidates) -eq 0
+    echo "Không tìm thấy release nào kèm .pkg.tar.zst trong 30 release gần nhất."
     exit 1
 end
 
-echo "Nightly mới nhất : $tag"
+# Chọn bản version cao nhất theo vercmp, không theo ngày đăng: stable
+# hotfix đăng sau một nightly đời mới hơn vẫn không được thắng.
+# Version lấy từ tên asset, đúng pkgver trong package:
+#   aeri-0.5.0-1-x86_64.pkg.tar.zst                  -> 0.5.0
+#   ytm-rs-0.4.3nightly.20261218-1-x86_64.pkg.tar.zst -> 0.4.3nightly.20261218
+set -l tag ""
+set -l channel ""
+set -l asset_name ""
+set -l asset_url ""
+set -l asset_digest ""
+set -l want ""
+for line in $candidates
+    set -l f (string split \t -- $line)
+    set -l ver (string replace -r '^(aeri|ytm-rs)-' '' -- $f[3] | string replace -r '-[0-9]+-x86_64\.pkg\.tar\.zst$' '')
+    if test -z "$want"; or test (vercmp $ver $want) -gt 0
+        set tag $f[1]
+        set channel $f[2]
+        set asset_name $f[3]
+        set asset_url $f[4]
+        set asset_digest $f[5]
+        set want $ver
+    end
+end
+
+echo "Bản mới nhất     : $tag ($channel)"
 echo "Asset            : $asset_name"
 echo "Đang cài         : "(pacman -Q ytm-rs 2>/dev/null; or echo "chưa có package ytm-rs")
 
-# Tag v0.4.3-nightly.20261218 <-> pacman 1:0.4.3nightly.20261218-1
-set -l want (string replace -r '^v' '' -- $tag | string replace -- '-nightly.' 'nightly.')
+# Chỉ cài khi mới hơn bản đang có. vercmp hiểu 0.4.3nightly.<date> cũ
+# hơn 0.4.3 stable, và 0.5.0 mới hơn mọi 0.4.3nightly.*.
 set -l installed_q (pacman -Q ytm-rs 2>/dev/null)
 if test -n "$installed_q"
     set -l installed_ver (string split ' ' -- $installed_q)[2]
     set installed_ver (string replace -r '^[0-9]+:' '' -- $installed_ver | string replace -r '-[0-9]+$' '')
-    if test "$installed_ver" = "$want"
-        echo "Đã ở nightly mới nhất ($want), không cần cài lại."
+    set -l cmp (vercmp $want $installed_ver)
+    if test $cmp -eq 0
+        echo "Đã ở bản mới nhất ($want), không cần cài lại."
+        exit 0
+    else if test $cmp -lt 0
+        echo "Bản đang cài ($installed_ver) còn mới hơn bản mới nhất trên GitHub ($want), không downgrade."
         exit 0
     end
 end
@@ -128,4 +181,4 @@ or exit 1
 echo
 echo "Xong: "(pacman -Q ytm-rs)" — "(command -v ytm-rs)
 echo "Jam handler: "(xdg-mime query default x-scheme-handler/ytm-rs)
-echo "Nhớ bật lại autostart trong Settings nếu cần, và chạy lại script này khi muốn lên nightly mới."
+echo "Nhớ bật lại autostart trong Settings nếu cần, và chạy lại script này khi muốn lên bản mới."

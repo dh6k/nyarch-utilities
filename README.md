@@ -32,7 +32,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
 - [`apps/vsrustium-bin/PKGBUILD` and `apps/install-vsrustium.fish`](#vsrustium-bin-pkgbuild-and-install-vsrustiumfish) — VSRustium / RSCode (VS Code rebuilt in Rust) as a normal pacman package
 - [`apps/install-equicord-phoenix.fish`](#install-equicord-phoenixfish) — Equicord-2 devbuild loader for Discord Phoenix + launcher
-- [`apps/update-ytm-rs-nightly.fish`](#update-ytm-rs-nightlyfish) — ytm-rs nightly as a pacman package, straight from upstream releases
+- [`apps/update-ytm-rs-nightly.fish`](#update-ytm-rs-nightlyfish) — ytm-rs/Aeri (newest stable or nightly) as a pacman package, straight from upstream releases
 
 ## Layout
 
@@ -1199,16 +1199,21 @@ the new lib to load.
 
 ## update-ytm-rs-nightly.fish
 
-ytm-rs on the nightly channel, managed by pacman instead of the
+ytm-rs (now displayed as Aeri), managed by pacman instead of the
 self-updating user install in `~/.local/lib/ytm-rs`. The AUR
 `ytm-rs-nightly-bin` only moves when its maintainer bumps it by hand
 (it sat at `0.4.2nightly.20261209` while upstream was already on
-`0.4.3-nightly.20261216`), and `ytm-rs-bin` stable would be a
-downgrade from nightly. This script asks the GitHub API for the
-newest nightly prerelease, downloads its `.pkg.tar.zst` asset, and
-installs it with `pacman -U`. It is the upstream binary, so Last.fm
-keeps working; the package's `pacman.txt` marker turns the app's
-self-updater off.
+`0.4.3-nightly.20261216`). This script asks the GitHub API for the
+30 newest releases — stable and nightly alike — picks the highest
+version among those carrying a `.pkg.tar.zst` asset (compared with
+pacman's `vercmp`, not by publish date), and installs it with
+`pacman -U`, but only when it is newer than the installed package:
+it never downgrades. So stable `0.5.0` beats nightly
+`0.4.3nightly.20261220`, and a later nightly beats an older stable.
+It is the upstream binary, so Last.fm keeps working; the package's
+`pacman.txt` marker turns the app's self-updater off. The filename
+keeps its old `-nightly` suffix so existing habits and paths keep
+working.
 
 Settings in `~/.local/share/ytm-rs` (including the pywal
 `theme.conf`) and sign-ins in the keyring are kept. The user install
@@ -1223,7 +1228,7 @@ autostart entry — re-enable it in Settings afterwards).
 sudo pacman -S jq   # one-time dependency
 fish apps/update-ytm-rs-nightly.fish --dry-run --migrate  # preview
 fish apps/update-ytm-rs-nightly.fish --migrate            # first switch
-fish apps/update-ytm-rs-nightly.fish                      # later nightlies
+fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightly
 ```
 
 ### Verified
@@ -1242,3 +1247,13 @@ fish apps/update-ytm-rs-nightly.fish                      # later nightlies
   20261218 asset carries one); that patch's download path only runs
   when a newer nightly exists, and fish syntax was not checked in
   the VM (no fish there).
+- 2026-12-21: upstream shipped stable Aeri `v0.5.0` while the newest
+  nightly was `v0.4.3-nightly.20261220`, which a nightly-only script
+  would have missed. The script now considers stable and nightly
+  releases together, picks the highest version via `vercmp`, prefers
+  the `aeri-*` asset over its identical `ytm-rs-*` copy, and refuses
+  to downgrade. The jq candidate filter was tested in the VM on
+  synthetic release JSON (stable/nightly mix, draft and pkg-less
+  releases excluded, duplicate `aeri-*`/`ytm-rs-*` assets); fish
+  syntax still not checked in the VM — run `--dry-run` first on
+  Nyarch.
