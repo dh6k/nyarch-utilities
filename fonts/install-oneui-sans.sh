@@ -308,6 +308,7 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
         echo "Backed up kdeglobals to: $KDE_BACKUP"
     fi
     CHANGED=0
+    ALREADY=0
     # Qt font strings look like "MiSans VF,11,-1,5,400,0,0,0,0,0,...".
     # Only the family name is replaced; size, weight encoding and
     # everything after the first comma stay exactly as they were,
@@ -325,9 +326,14 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
                 echo "  [$group] $key: $old -> $new"
                 CHANGED=$((CHANGED + 1))
                 ;;
+            *"$FAMILY"*)
+                ALREADY=$((ALREADY + 1))
+                ;;
         esac
     done
-    if [ "$CHANGED" -eq 0 ]; then
+    if [ "$CHANGED" -eq 0 ] && [ "$ALREADY" -gt 0 ]; then
+        echo "kdeglobals already on $FAMILY ($ALREADY keys), nothing to swap."
+    elif [ "$CHANGED" -eq 0 ]; then
         echo "No kdeglobals font key mentioned MiSans, nothing swapped."
         echo "Set it by hand: System Settings > Appearance > Fonts >"
         echo "interface font = $FAMILY (11pt, small 9pt)."
