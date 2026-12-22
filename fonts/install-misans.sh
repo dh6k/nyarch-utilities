@@ -305,9 +305,11 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
     # Set every UI key unconditionally, not only keys that happen
     # to mention the previous font: a key left at Noto Sans or at
     # the KDE default is exactly the "default font did not cover
-    # this app" hole. Family is swapped, the rest of the Qt font
-    # string (size, weight encoding, ...) is kept byte for byte;
-    # an empty key gets the script default size. The fixed key is
+    # this app" hole. Family and canonical size are set (11/9:
+    # install-oneui-sans.sh uses 11.5/9.5 because One UI Sans
+    # draws ~4% smaller in the same em, and reverting must not
+    # leave MiSans oversized); the rest of the Qt font string is
+    # kept. The fixed key is
     # pointed at the mono font too, unless it is not installed --
     # pinning a missing family would fall back silently.
     KDE_KEYS=("General font" "General menuFont" "General toolBarFont" "General smallFont" "WM activeFont" "General fixed")
@@ -326,10 +328,22 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
             continue
         fi
         old="$(kreadconfig6 --file kdeglobals --group "$group" --key "$key" 2>/dev/null || true)"
-        case "$old" in
-            *,*) new="$target,${old#*,}" ;;
-            *)   new="$target,${KDE_SIZES[$i]},-1,5,400,0,0,0,0,0" ;;
+        # Qt font string: family,size,pixelSize,styleHint,weight,...
+        # Family AND canonical size are set; pixelSize onward
+        # (weight encoding included) is kept byte for byte. The
+        # fixed/mono key keeps whatever size it already had.
+        rest="${old#*,}"
+        case "$rest" in
+            *,*) tail="${rest#*,}" ;;
+            *)   tail="-1,5,400,0,0,0,0,0" ;;
         esac
+        size="${KDE_SIZES[$i]}"
+        if [ "$key" = "fixed" ]; then
+            case "$rest" in
+                [0-9]*) size="${rest%%,*}" ;;
+            esac
+        fi
+        new="$target,$size,$tail"
         if [ "$new" != "$old" ]; then
             kwriteconfig6 --file kdeglobals --group "$group" --key "$key" "$new"
             echo "  [$group] $key: ${old:-(unset)} -> $new"
@@ -361,8 +375,9 @@ echo "== 5. GTK + GNOME interface fonts (the other default layer) =="
 # portal apps read org.gnome.desktop.interface from dconf. Neither
 # follows kdeglobals by itself (kde-gtk-config only syncs when
 # System Settings applies a change), so a MiSans/Noto/Cantarell pin
-# there survives every other layer of this script. Sync both;
-# existing sizes are kept where present.
+# there survives every other layer of this script. Sync both at
+# the canonical 11pt, not whatever size was there (One UI leaves
+# 11.5 behind, see above).
 for gtkver in gtk-3.0 gtk-4.0; do
     GTK_DIR="$HOME/.config/$gtkver"
     GTK_INI="$GTK_DIR/settings.ini"
@@ -370,8 +385,6 @@ for gtkver in gtk-3.0 gtk-4.0; do
     gtk_size=11
     if [ -f "$GTK_INI" ]; then
         cp "$GTK_INI" "$GTK_INI.bak.$(date +%Y%m%d-%H%M%S)"
-        found_size="$(sed -n 's/^gtk-font-name=.*[[:space:]]\([0-9][0-9.]*\)[[:space:]]*$/\1/p' "$GTK_INI" | head -1)"
-        [ -n "$found_size" ] && gtk_size="$found_size"
         if grep -q '^gtk-font-name=' "$GTK_INI"; then
             sed -i "s|^gtk-font-name=.*|gtk-font-name=$UI_FAMILY $gtk_size|" "$GTK_INI"
         elif grep -q '^\[Settings\]' "$GTK_INI"; then

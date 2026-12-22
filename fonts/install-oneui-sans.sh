@@ -24,8 +24,15 @@
 # Rendering defaults are the ones verified on the author's 15.6"
 # Nyarch laptop for MiSans (see install-misans.sh): antialias on,
 # hintslight, rgba none, lcdnone. Kept identical here so the only
-# variable changing is the typeface. If One UI Sans looks too
-# light/heavy at 11pt, that is the font, not the hinting.
+# variable changing is the typeface.
+#
+# Sizes are NOT kept from MiSans: One UI Sans draws smaller in the
+# same em (x-height 510, cap height 711 per 1000 units, vs MiSans
+# VF 530 / 740 -- measured from both font files), so at MiSans's
+# 11pt it looks ~4% smaller. This script therefore sets canonical
+# 11.5pt UI / 9.5pt small in kdeglobals + GTK/GNOME, and
+# install-misans.sh sets 11/9 back, so switching fonts either way
+# needs no manual size fix. Mono/fixed sizes are left alone.
 #
 # Usage:
 #   ./fonts/install-oneui-sans.sh                # download from dump
@@ -89,7 +96,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  family name : $FAMILY"
     echo "  fonts.conf  : $FONT_CONF (backed up with timestamp first)"
     echo "  KDE         : all kdeglobals font keys -> $FAMILY (fixed ->"
-    echo "                CaskaydiaCove Nerd Font), size/weight kept, backed up"
+    echo "                CaskaydiaCove Nerd Font), 11.5/9.5pt, backed up"
     echo "  GTK/GNOME   : gtk-3.0/gtk-4.0 settings.ini gtk-font-name +"
     echo "                gsettings interface fonts -> $FAMILY / CaskaydiaCove"
     echo "  Plasma      : MiSans VF -> $FAMILY in appletsrc widget fonts"
@@ -398,7 +405,7 @@ echo "--- Rendering actually applied ---"
 fc-match -v "sans-serif" | grep -E "antialias:|hintstyle:|rgba:|lcdfilter:" || true
 
 echo
-echo "== 4. Point KDE at $FAMILY (family swap only, sizes kept) =="
+echo "== 4. Point KDE at $FAMILY (11.5pt UI, 9.5pt small) =="
 if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/null 2>&1; then
     KDEGLOBALS="$HOME/.config/kdeglobals"
     if [ -f "$KDEGLOBALS" ]; then
@@ -413,14 +420,14 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
     # Set every UI key unconditionally, not only keys that happen
     # to mention the previous font: a key left at Noto Sans or at
     # the KDE default is exactly the "default font did not cover
-    # this app" hole. Family is swapped, the rest of the Qt font
-    # string (size, weight encoding, ...) is kept byte for byte;
-    # an empty key gets the script default size. The fixed key is
+    # this app" hole. Family and canonical size are set (11.5/9.5,
+    # see the header: One UI draws ~4% smaller than MiSans in the
+    # same em); the rest of the Qt font string is kept. The fixed key is
     # pointed at the mono font too, unless it is not installed --
     # pinning a missing family would fall back silently.
     KDE_KEYS=("General font" "General menuFont" "General toolBarFont" "General smallFont" "WM activeFont" "General fixed")
     KDE_TARGETS=("$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$MONO_FAMILY")
-    KDE_SIZES=(11 11 11 9 11 10)
+    KDE_SIZES=(11.5 11.5 11.5 9.5 11.5 10)
     MONO_INSTALLED=0
     if fc-list | grep -F "$MONO_FAMILY" >/dev/null; then
         MONO_INSTALLED=1
@@ -434,10 +441,22 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
             continue
         fi
         old="$(kreadconfig6 --file kdeglobals --group "$group" --key "$key" 2>/dev/null || true)"
-        case "$old" in
-            *,*) new="$target,${old#*,}" ;;
-            *)   new="$target,${KDE_SIZES[$i]},-1,5,400,0,0,0,0,0" ;;
+        # Qt font string: family,size,pixelSize,styleHint,weight,...
+        # Family AND canonical size are set; pixelSize onward
+        # (weight encoding included) is kept byte for byte. The
+        # fixed/mono key keeps whatever size it already had.
+        rest="${old#*,}"
+        case "$rest" in
+            *,*) tail="${rest#*,}" ;;
+            *)   tail="-1,5,400,0,0,0,0,0" ;;
         esac
+        size="${KDE_SIZES[$i]}"
+        if [ "$key" = "fixed" ]; then
+            case "$rest" in
+                [0-9]*) size="${rest%%,*}" ;;
+            esac
+        fi
+        new="$target,$size,$tail"
         if [ "$new" != "$old" ]; then
             kwriteconfig6 --file kdeglobals --group "$group" --key "$key" "$new"
             echo "  [$group] $key: ${old:-(unset)} -> $new"
@@ -456,7 +475,7 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
 else
     echo "kwriteconfig6/kreadconfig6 not found, skipping KDE swap."
     echo "Set it by hand: System Settings > Appearance > Fonts >"
-    echo "interface font = $FAMILY (11pt, small 9pt)."
+    echo "interface font = $FAMILY (11.5pt, small 9.5pt)."
 fi
 
 echo
@@ -533,17 +552,15 @@ echo "== 4c. GTK + GNOME interface fonts (the other default layer) =="
 # portal apps read org.gnome.desktop.interface from dconf. Neither
 # follows kdeglobals by itself (kde-gtk-config only syncs when
 # System Settings applies a change), so a MiSans/Noto/Cantarell pin
-# there survives every other layer of this script. Sync both;
-# existing sizes are kept where present.
+# there survives every other layer of this script. Sync both at
+# the canonical 11.5pt (see header), not whatever size was there.
 for gtkver in gtk-3.0 gtk-4.0; do
     GTK_DIR="$HOME/.config/$gtkver"
     GTK_INI="$GTK_DIR/settings.ini"
     mkdir -p "$GTK_DIR"
-    gtk_size=11
+    gtk_size=11.5
     if [ -f "$GTK_INI" ]; then
         cp "$GTK_INI" "$GTK_INI.bak.$(date +%Y%m%d-%H%M%S)"
-        found_size="$(sed -n 's/^gtk-font-name=.*[[:space:]]\([0-9][0-9.]*\)[[:space:]]*$/\1/p' "$GTK_INI" | head -1)"
-        [ -n "$found_size" ] && gtk_size="$found_size"
         if grep -q '^gtk-font-name=' "$GTK_INI"; then
             sed -i "s|^gtk-font-name=.*|gtk-font-name=$UI_FAMILY $gtk_size|" "$GTK_INI"
         elif grep -q '^\[Settings\]' "$GTK_INI"; then
@@ -559,13 +576,13 @@ done
 if command -v gsettings >/dev/null 2>&1; then
     case "$(gsettings list-schemas 2>/dev/null)" in
         *org.gnome.desktop.interface*)
-            gsettings set org.gnome.desktop.interface font-name "$UI_FAMILY 11"
-            gsettings set org.gnome.desktop.interface document-font-name "$UI_FAMILY 11"
+            gsettings set org.gnome.desktop.interface font-name "$UI_FAMILY 11.5"
+            gsettings set org.gnome.desktop.interface document-font-name "$UI_FAMILY 11.5"
             if fc-list | grep -F "$MONO_FAMILY" >/dev/null; then
                 gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FAMILY 11"
-                echo "  gsettings: font/document = $UI_FAMILY 11, monospace = $MONO_FAMILY 11"
+                echo "  gsettings: font/document = $UI_FAMILY 11.5, monospace = $MONO_FAMILY 11"
             else
-                echo "  gsettings: font/document = $UI_FAMILY 11 (monospace left alone, $MONO_FAMILY not installed)"
+                echo "  gsettings: font/document = $UI_FAMILY 11.5 (monospace left alone, $MONO_FAMILY not installed)"
             fi
             ;;
         *)

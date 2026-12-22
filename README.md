@@ -572,11 +572,17 @@ Vietnamese explicitly included.
 4. Rebuilds the font cache and prints `fc-match` per language
    (`vi` should name One UI Sans APP VF, CJK languages Noto),
    regular vs bold instance, and the rendering actually applied.
-5. Swaps KDE over: backs up `kdeglobals`, then replaces only the
-   family name in the `font` / `menuFont` / `toolBarFont` /
+5. Swaps KDE over: backs up `kdeglobals`, then sets family and
+   canonical size in the `font` / `menuFont` / `toolBarFont` /
    `smallFont` / `activeFont` Qt font strings (`MiSans VF` →
-   `One UI Sans APP VF`), keeping size and weight encoding
-   untouched (11pt UI, 9pt small), and syncs the Xft keys.
+   `One UI Sans APP VF`, weight encoding kept), syncs GTK/GNOME
+   interface fonts, and syncs the Xft keys. Sizes are **11.5pt UI /
+   9.5pt small**, not MiSans's 11/9: One UI Sans draws smaller in
+   the same em (x-height 510, cap height 711 per 1000 units vs
+   MiSans VF 530 / 740, measured from both files), so at 11pt it
+   looks ~4% smaller. `install-misans.sh` sets 11/9 back, so
+   switching either way needs no manual size fix. Mono/fixed
+   sizes are left alone.
 6. Swaps Plasma widget fonts too: widgets like the digital clock
    (`fontFamily` with `autoFontAndSize=false`) and KVitals pin a
    family name per applet in
