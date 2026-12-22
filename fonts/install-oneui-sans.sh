@@ -88,12 +88,14 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  install to  : $TARGET_FILE"
     echo "  family name : $FAMILY"
     echo "  fonts.conf  : $FONT_CONF (backed up with timestamp first)"
-    echo "  KDE         : MiSans VF -> $FAMILY in kdeglobals font keys"
-    echo "                (size/weight kept, kdeglobals backed up first)"
+    echo "  KDE         : all kdeglobals font keys -> $FAMILY (fixed ->"
+    echo "                CaskaydiaCove Nerd Font), size/weight kept, backed up"
+    echo "  GTK/GNOME   : gtk-3.0/gtk-4.0 settings.ini gtk-font-name +"
+    echo "                gsettings interface fonts -> $FAMILY / CaskaydiaCove"
     echo "  Plasma      : MiSans VF -> $FAMILY in appletsrc widget fonts"
     echo "                (digital clock, KVitals, ...; backed up first,"
     echo "                plasmashell stopped/restarted around the edit)"
-    if [ "$DO_SDDM" -eq 1 ]; then
+if [ "$DO_SDDM" -eq 1 ]; then
         echo "  SDDM        : /usr/share/fonts/OneUISans + /etc/fonts/local.conf"
         echo "                + /etc/sddm.conf.d/99-font.conf (Font=$FAMILY)"
     else
@@ -215,6 +217,92 @@ cat > "$FONT_CONF" <<'EOF'
       <family>Noto Sans Mono CJK SC</family>
     </prefer>
   </alias>
+  <alias>
+    <family>ui-monospace</family>
+    <prefer>
+      <family>CaskaydiaCove Nerd Font</family>
+      <family>Noto Sans Mono CJK JP</family>
+      <family>Noto Sans Mono CJK KR</family>
+      <family>Noto Sans Mono CJK SC</family>
+    </prefer>
+  </alias>
+
+  <!-- Named-family overrides. Generic aliases only help apps that
+       ask for sans-serif/monospace. Plenty of apps and web CSS
+       stacks ask for a concrete family instead (Arial, Consolas,
+       Liberation Mono, DejaVu Sans Mono, Noto Sans, ...), and if
+       that family is installed it wins over every generic alias.
+       Strong-prepending the UI/mono family here puts it in front
+       while keeping the named family in the chain behind it, so
+       glyphs the first font lacks still fall through instead of
+       turning into tofu. Trade-off, accepted on purpose: a
+       document that deliberately sets Arial now renders in the UI
+       font with different metrics. Remove this block from
+       fonts.conf if that ever matters more than uniformity. -->
+  <match target="pattern">
+    <test qual="any" name="family"><string>Arial</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>One UI Sans APP VF</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Helvetica</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>One UI Sans APP VF</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Liberation Sans</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>One UI Sans APP VF</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>DejaVu Sans</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>One UI Sans APP VF</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Noto Sans</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>One UI Sans APP VF</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Consolas</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Menlo</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Monaco</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>SFMono-Regular</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Courier New</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Liberation Mono</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>DejaVu Sans Mono</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Noto Sans Mono</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Noto Sans Mono CJK JP</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Noto Sans Mono CJK KR</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
+  <match target="pattern">
+    <test qual="any" name="family"><string>Noto Sans Mono CJK SC</string></test>
+    <edit name="family" mode="prepend" binding="strong"><string>CaskaydiaCove Nerd Font</string></edit>
+  </match>
 
   <!-- Per-language strong prepends, in priority order (fontconfig
        "prepend" keeps document order here, verified locally with
@@ -320,34 +408,46 @@ if command -v kwriteconfig6 >/dev/null 2>&1 && command -v kreadconfig6 >/dev/nul
     fi
     CHANGED=0
     ALREADY=0
-    # Qt font strings look like "MiSans VF,11,-1,5,400,0,0,0,0,0,...".
-    # Only the family name is replaced; size, weight encoding and
-    # everything after the first comma stay exactly as they were,
-    # so 11pt UI / 9pt small survive the swap untouched.
-    for pair in "General font" "General menuFont" "General toolBarFont" \
-                "General smallFont" "WM activeFont"; do
-        group="${pair%% *}"
-        key="${pair##* }"
+    UI_FAMILY="$FAMILY"
+    MONO_FAMILY="CaskaydiaCove Nerd Font"
+    # Set every UI key unconditionally, not only keys that happen
+    # to mention the previous font: a key left at Noto Sans or at
+    # the KDE default is exactly the "default font did not cover
+    # this app" hole. Family is swapped, the rest of the Qt font
+    # string (size, weight encoding, ...) is kept byte for byte;
+    # an empty key gets the script default size. The fixed key is
+    # pointed at the mono font too, unless it is not installed --
+    # pinning a missing family would fall back silently.
+    KDE_KEYS=("General font" "General menuFont" "General toolBarFont" "General smallFont" "WM activeFont" "General fixed")
+    KDE_TARGETS=("$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$UI_FAMILY" "$MONO_FAMILY")
+    KDE_SIZES=(11 11 11 9 11 10)
+    MONO_INSTALLED=0
+    if fc-list | grep -F "$MONO_FAMILY" >/dev/null; then
+        MONO_INSTALLED=1
+    fi
+    for i in "${!KDE_KEYS[@]}"; do
+        group="${KDE_KEYS[$i]%% *}"
+        key="${KDE_KEYS[$i]##* }"
+        target="${KDE_TARGETS[$i]}"
+        if [ "$key" = "fixed" ] && [ "$MONO_INSTALLED" -eq 0 ]; then
+            echo "  [General] fixed: left alone, $MONO_FAMILY not installed"
+            continue
+        fi
         old="$(kreadconfig6 --file kdeglobals --group "$group" --key "$key" 2>/dev/null || true)"
         case "$old" in
-            *MiSans*)
-                new="${old//MiSans VF/$FAMILY}"
-                new="${new//MiSans/$FAMILY}"
-                kwriteconfig6 --file kdeglobals --group "$group" --key "$key" "$new"
-                echo "  [$group] $key: $old -> $new"
-                CHANGED=$((CHANGED + 1))
-                ;;
-            *"$FAMILY"*)
-                ALREADY=$((ALREADY + 1))
-                ;;
+            *,*) new="$target,${old#*,}" ;;
+            *)   new="$target,${KDE_SIZES[$i]},-1,5,400,0,0,0,0,0" ;;
         esac
+        if [ "$new" != "$old" ]; then
+            kwriteconfig6 --file kdeglobals --group "$group" --key "$key" "$new"
+            echo "  [$group] $key: ${old:-(unset)} -> $new"
+            CHANGED=$((CHANGED + 1))
+        else
+            ALREADY=$((ALREADY + 1))
+        fi
     done
-    if [ "$CHANGED" -eq 0 ] && [ "$ALREADY" -gt 0 ]; then
-        echo "kdeglobals already on $FAMILY ($ALREADY keys), nothing to swap."
-    elif [ "$CHANGED" -eq 0 ]; then
-        echo "No kdeglobals font key mentioned MiSans, nothing swapped."
-        echo "Set it by hand: System Settings > Appearance > Fonts >"
-        echo "interface font = $FAMILY (11pt, small 9pt)."
+    if [ "$CHANGED" -eq 0 ]; then
+        echo "kdeglobals already on $UI_FAMILY ($ALREADY keys), nothing to swap."
     fi
     kwriteconfig6 --file kdeglobals --group General --key XftAntialias true
     kwriteconfig6 --file kdeglobals --group General --key XftHintStyle hintslight
@@ -423,6 +523,59 @@ else
     echo "No appletsrc found, nothing to swap for Plasma widgets."
 fi
 
+UI_FAMILY="$FAMILY"
+MONO_FAMILY="CaskaydiaCove Nerd Font"
+
+echo
+echo "== 4c. GTK + GNOME interface fonts (the other default layer) =="
+# KDE/Qt read kdeglobals and fontconfig readers read fonts.conf, but
+# GTK apps read gtk-font-name from settings.ini and libadwaita /
+# portal apps read org.gnome.desktop.interface from dconf. Neither
+# follows kdeglobals by itself (kde-gtk-config only syncs when
+# System Settings applies a change), so a MiSans/Noto/Cantarell pin
+# there survives every other layer of this script. Sync both;
+# existing sizes are kept where present.
+for gtkver in gtk-3.0 gtk-4.0; do
+    GTK_DIR="$HOME/.config/$gtkver"
+    GTK_INI="$GTK_DIR/settings.ini"
+    mkdir -p "$GTK_DIR"
+    gtk_size=11
+    if [ -f "$GTK_INI" ]; then
+        cp "$GTK_INI" "$GTK_INI.bak.$(date +%Y%m%d-%H%M%S)"
+        found_size="$(sed -n 's/^gtk-font-name=.*[[:space:]]\([0-9][0-9.]*\)[[:space:]]*$/\1/p' "$GTK_INI" | head -1)"
+        [ -n "$found_size" ] && gtk_size="$found_size"
+        if grep -q '^gtk-font-name=' "$GTK_INI"; then
+            sed -i "s|^gtk-font-name=.*|gtk-font-name=$UI_FAMILY $gtk_size|" "$GTK_INI"
+        elif grep -q '^\[Settings\]' "$GTK_INI"; then
+            sed -i "/^\[Settings\]/a gtk-font-name=$UI_FAMILY $gtk_size" "$GTK_INI"
+        else
+            printf '[Settings]\ngtk-font-name=%s %s\n' "$UI_FAMILY" "$gtk_size" >> "$GTK_INI"
+        fi
+    else
+        printf '[Settings]\ngtk-font-name=%s %s\n' "$UI_FAMILY" "$gtk_size" > "$GTK_INI"
+    fi
+    echo "  $GTK_INI: gtk-font-name=$UI_FAMILY $gtk_size"
+done
+if command -v gsettings >/dev/null 2>&1; then
+    case "$(gsettings list-schemas 2>/dev/null)" in
+        *org.gnome.desktop.interface*)
+            gsettings set org.gnome.desktop.interface font-name "$UI_FAMILY 11"
+            gsettings set org.gnome.desktop.interface document-font-name "$UI_FAMILY 11"
+            if fc-list | grep -F "$MONO_FAMILY" >/dev/null; then
+                gsettings set org.gnome.desktop.interface monospace-font-name "$MONO_FAMILY 11"
+                echo "  gsettings: font/document = $UI_FAMILY 11, monospace = $MONO_FAMILY 11"
+            else
+                echo "  gsettings: font/document = $UI_FAMILY 11 (monospace left alone, $MONO_FAMILY not installed)"
+            fi
+            ;;
+        *)
+            echo "  gsettings schema org.gnome.desktop.interface not present, skipping dconf sync."
+            ;;
+    esac
+else
+    echo "  gsettings not found, skipping dconf sync (GTK settings.ini above still applies)."
+fi
+
 if [ "$DO_SDDM" -eq 1 ]; then
     echo
     echo "== 5. Sync SDDM greeter (system-wide, needs sudo) =="
@@ -457,4 +610,4 @@ echo "        (plus fish fonts/install-sddm-misans-font.fish if --sddm was used)
 echo "Note: anything else that hard-codes the MiSans family name"
 echo "(browser font-forcing extensions, per-app font settings) keeps"
 echo "using MiSans until that setting is changed too -- this script"
-echo "moves fontconfig + KDE + Plasma widget fonts (+ SDDM)."
+echo "moves fontconfig + KDE + Plasma widgets + GTK/GNOME (+ SDDM)."
