@@ -577,7 +577,18 @@ Vietnamese explicitly included.
    `smallFont` / `activeFont` Qt font strings (`MiSans VF` →
    `One UI Sans APP VF`), keeping size and weight encoding
    untouched (11pt UI, 9pt small), and syncs the Xft keys.
-6. With `--sddm`, also syncs the greeter like
+6. Swaps Plasma widget fonts too: widgets like the digital clock
+   (`fontFamily` with `autoFontAndSize=false`) and KVitals pin a
+   family name per applet in
+   `~/.config/plasma-org.kde.plasma.desktop-appletsrc`, so they
+   ignore `kdeglobals` and stay MiSans (found 2026-12-23). The
+   script backs `appletsrc` up, stops `plasmashell` (it rewrites
+   the file from memory on exit, silently reverting edits made
+   under it), replaces MiSans with One UI Sans APP VF, and starts
+   the shell again — panel blinks out for a few seconds. If the
+   shell cannot be stopped, it leaves the file alone and prints
+   the manual route instead.
+7. With `--sddm`, also syncs the greeter like
    `install-sddm-misans-font.fish`: font to
    `/usr/share/fonts/OneUISans`, `fonts.conf` to
    `/etc/fonts/local.conf` (timestamped backup), and
@@ -601,10 +612,10 @@ a logout/login. Revert with
 
 ### Notes
 
-- Anything that hard-codes the MiSans family name — browser
+- Anything else that hard-codes the MiSans family name — browser
   font-forcing extensions, per-app font settings — keeps using
-  MiSans until that setting is changed too. This script only
-  moves fontconfig + KDE (+ SDDM with `--sddm`).
+  MiSans until that setting is changed too. This script moves
+  fontconfig + KDE + Plasma widget fonts (+ SDDM with `--sddm`).
 - Mixed-language pages follow the page language: a `lang=ja`
   pattern resolves Latin glyphs from Noto Sans CJK JP first, not
   One UI Sans. Same trade-off the MiSans script made, other font.

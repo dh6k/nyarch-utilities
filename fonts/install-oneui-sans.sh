@@ -90,6 +90,9 @@ if [ "$DRY_RUN" -eq 1 ]; then
     echo "  fonts.conf  : $FONT_CONF (backed up with timestamp first)"
     echo "  KDE         : MiSans VF -> $FAMILY in kdeglobals font keys"
     echo "                (size/weight kept, kdeglobals backed up first)"
+    echo "  Plasma      : MiSans VF -> $FAMILY in appletsrc widget fonts"
+    echo "                (digital clock, KVitals, ...; backed up first,"
+    echo "                plasmashell stopped/restarted around the edit)"
     if [ "$DO_SDDM" -eq 1 ]; then
         echo "  SDDM        : /usr/share/fonts/OneUISans + /etc/fonts/local.conf"
         echo "                + /etc/sddm.conf.d/99-font.conf (Font=$FAMILY)"
@@ -339,6 +342,70 @@ else
     echo "interface font = $FAMILY (11pt, small 9pt)."
 fi
 
+echo
+echo "== 4b. Plasma widgets that pin their own font =="
+# kdeglobals is NOT the whole story: widgets like the digital clock
+# (fontFamily under [Configuration][Appearance], used when
+# autoFontAndSize=false) and KVitals (its own Font setting) store a
+# family name per applet instance in appletsrc. If that name is
+# "MiSans VF" the widget keeps MiSans no matter what kdeglobals or
+# fontconfig say -- found 2026-12-23, clock + KVitals stayed MiSans
+# after the first run of this script. So swap the family there too.
+APPLETSRC="$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc"
+if [ -f "$APPLETSRC" ] && grep -F "MiSans" "$APPLETSRC" >/dev/null; then
+    echo "Pinned MiSans found in $APPLETSRC:"
+    grep -n "MiSans" "$APPLETSRC" | sed 's/^/  /'
+    APPLETSRC_BACKUP="$APPLETSRC.bak.$(date +%Y%m%d-%H%M%S)"
+    cp "$APPLETSRC" "$APPLETSRC_BACKUP"
+    echo "Backed up appletsrc to: $APPLETSRC_BACKUP"
+    # plasmashell holds appletsrc in memory and rewrites it on exit,
+    # so editing the file under a running shell gets silently
+    # reverted. Stop the shell, edit, start it again. The panel and
+    # desktop disappear for a few seconds; open apps are untouched.
+    PLASMA_STOPPED=0
+    if pgrep -x plasmashell >/dev/null 2>&1; then
+        echo "Stopping plasmashell for the edit (panel blinks out briefly)..."
+        if systemctl --user stop plasma-plasmashell.service 2>/dev/null; then
+            PLASMA_STOPPED=1
+        else
+            echo "WARNING: could not stop plasma-plasmashell.service." >&2
+        fi
+    fi
+    if pgrep -x plasmashell >/dev/null 2>&1; then
+        echo "WARNING: plasmashell still running, NOT editing appletsrc" >&2
+        echo "(it would overwrite the edit on exit). Change the font by" >&2
+        echo "hand instead: right-click the clock / KVitals > Configure" >&2
+        echo "> font = $FAMILY. Backup kept at $APPLETSRC_BACKUP" >&2
+    else
+        # Longest names first so "MiSans TC VF" is not half-eaten by
+        # the plain "MiSans" rule.
+        sed -i \
+            -e "s/MiSans TC VF/$FAMILY/g" \
+            -e "s/Misans TC VF/$FAMILY/g" \
+            -e "s/MiSans VF/$FAMILY/g" \
+            -e "s/MiSans/$FAMILY/g" \
+            "$APPLETSRC"
+        if grep -F "MiSans" "$APPLETSRC" >/dev/null; then
+            echo "WARNING: MiSans still present in appletsrc after edit:" >&2
+            grep -n "MiSans" "$APPLETSRC" >&2 || true
+        else
+            echo "Widget fonts swapped: MiSans -> $FAMILY in appletsrc"
+        fi
+    fi
+    if [ "$PLASMA_STOPPED" -eq 1 ]; then
+        echo "Starting plasmashell again..."
+        if ! systemctl --user start plasma-plasmashell.service 2>/dev/null; then
+            echo "WARNING: plasmashell did not restart via systemd." >&2
+            echo "Start it by hand:  systemctl --user start plasma-plasmashell" >&2
+            echo "               or:  kstart plasmashell" >&2
+        fi
+    fi
+elif [ -f "$APPLETSRC" ]; then
+    echo "No MiSans pinned in appletsrc, widgets already follow KDE."
+else
+    echo "No appletsrc found, nothing to swap for Plasma widgets."
+fi
+
 if [ "$DO_SDDM" -eq 1 ]; then
     echo
     echo "== 5. Sync SDDM greeter (system-wide, needs sudo) =="
@@ -370,7 +437,7 @@ echo
 echo "Done. Restart open apps; KDE UI font + Xft may need logout/login."
 echo "Revert: ./fonts/install-misans.sh ~/Downloads/MiSans.zip"
 echo "        (plus fish fonts/install-sddm-misans-font.fish if --sddm was used)"
-echo "Note: anything that hard-codes the MiSans family name (browser"
-echo "font-forcing extensions, app font settings) keeps using MiSans"
-echo "until that setting is changed too -- this script only moves"
-echo "fontconfig + KDE."
+echo "Note: anything else that hard-codes the MiSans family name"
+echo "(browser font-forcing extensions, per-app font settings) keeps"
+echo "using MiSans until that setting is changed too -- this script"
+echo "moves fontconfig + KDE + Plasma widget fonts (+ SDDM)."
