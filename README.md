@@ -16,6 +16,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 
 - [`fonts/install-misans.sh`](#install-misanssh) — MiSans as the system sans-serif
 - [`fonts/install-sddm-misans-font.fish`](#install-sddm-misans-fontfish) — SDDM greeter to MiSans VF, 125% scale
+- [`fonts/install-oneui-sans.sh`](#install-oneui-sanssh) — One UI Sans VF instead of MiSans VF
 
 ### System
 
@@ -37,7 +38,8 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 ## Layout
 
 ```
-fonts/   install-misans.sh, install-sddm-misans-font.fish
+fonts/   install-misans.sh, install-sddm-misans-font.fish,
+         install-oneui-sans.sh
 pywal/   material-you-setup.sh, export-pywal-firefox-theme.py,
          sync-pywal-{kitty,ytm-rs,antigravity-native,antigravity-codex},
          install-pywal-{antigravity,ytm-rs}-hook.fish
@@ -523,6 +525,92 @@ comes from the theme, not from KDE's 11pt UI font. Also note:
 `--test-mode` runs inside the current session, so it does NOT
 reflect the greeter's real scale; only a logout/reboot to the
 real greeter verifies the 125% scale.
+
+## install-oneui-sans.sh
+
+Install One UI Sans VF (Samsung, `OneUISans-VF.ttf` from the dm3q
+firmware dump on dumps.tadiphone.dev) as the system sans-serif
+**instead of** MiSans VF. Counterpart of `install-misans.sh`: same
+rendering defaults, same backup-then-overwrite `fonts.conf`, and
+MiSans is demoted to last-resort fallback instead of deleted, so
+reverting is just re-running `install-misans.sh`.
+
+### The family-name trap
+
+The file is `OneUISans-VF.ttf`, but the family inside it is
+**`One UI Sans APP VF`** (verified with `fc-scan`). There is no
+family called `One UI Sans VF` or `OneUISansVF` in this file —
+putting either name in `fonts.conf` or KDE silently falls back to
+the next font and looks like the script did nothing. It is a
+variable font, `wght` 100–900, named instances 100 Hairline to
+900 Black, default 400 Regular.
+
+Coverage, verified from the cmap: Latin including full Vietnamese,
+Greek, Cyrillic — and **zero** CJK / Hangul / kana / Arabic / Thai.
+Unlike MiSans it cannot cover CJK at all, so this script puts
+Noto Sans CJK first for `ja`/`ko`/`zh-*` (MiSans VF behind it as
+glyph fallback) and One UI Sans first for everything else,
+Vietnamese explicitly included.
+
+### What it does
+
+1. Downloads the font from the dm3q dump and refuses it if the
+   sha256 does not match the pinned value (verified 2026-12-22);
+   or takes a local `.ttf` path instead (hash mismatch then only
+   warns, in case it is a newer dump). Either way the family name
+   is checked with `fc-scan` before anything is written.
+2. Installs to `~/.local/share/fonts/OneUISans/OneUISans-VF.ttf`
+   (per-user, no sudo).
+3. Backs up `~/.config/fontconfig/fonts.conf` with a timestamp,
+   then writes a new one: One UI Sans APP VF first for
+   `sans-serif`, Noto Sans + Noto Sans CJK behind it, MiSans VF /
+   MiSans TC VF last; per-language strong prepends `vi` → One UI
+   Sans, `ja`/`ko`/`zh-cn`/`zh-tw`/`zh-hk` → matching Noto CJK;
+   rendering identical to `install-misans.sh` (`hintslight`,
+   `rgba: none`, `lcdfilter: lcdnone`) so the only variable
+   changing is the typeface.
+4. Rebuilds the font cache and prints `fc-match` per language
+   (`vi` should name One UI Sans APP VF, CJK languages Noto),
+   regular vs bold instance, and the rendering actually applied.
+5. Swaps KDE over: backs up `kdeglobals`, then replaces only the
+   family name in the `font` / `menuFont` / `toolBarFont` /
+   `smallFont` / `activeFont` Qt font strings (`MiSans VF` →
+   `One UI Sans APP VF`), keeping size and weight encoding
+   untouched (11pt UI, 9pt small), and syncs the Xft keys.
+6. With `--sddm`, also syncs the greeter like
+   `install-sddm-misans-font.fish`: font to
+   `/usr/share/fonts/OneUISans`, `fonts.conf` to
+   `/etc/fonts/local.conf` (timestamped backup), and
+   `/etc/sddm.conf.d/99-font.conf` with
+   `[Theme] Font=One UI Sans APP VF`. The `99-hidpi.conf` scale
+   file is left untouched. SDDM is not restarted.
+
+### Usage
+
+```bash
+./fonts/install-oneui-sans.sh --dry-run   # print plan, change nothing
+./fonts/install-oneui-sans.sh             # download + apply (user only)
+./fonts/install-oneui-sans.sh --sddm      # also sync SDDM greeter
+./fonts/install-oneui-sans.sh ~/Downloads/OneUISans-VF.ttf
+```
+
+Then restart open apps; the KDE UI font and Xft settings may need
+a logout/login. Revert with
+`./fonts/install-misans.sh ~/Downloads/MiSans.zip` (plus
+`fish fonts/install-sddm-misans-font.fish` if `--sddm` was used).
+
+### Notes
+
+- Anything that hard-codes the MiSans family name — browser
+  font-forcing extensions, per-app font settings — keeps using
+  MiSans until that setting is changed too. This script only
+  moves fontconfig + KDE (+ SDDM with `--sddm`).
+- Mixed-language pages follow the page language: a `lang=ja`
+  pattern resolves Latin glyphs from Noto Sans CJK JP first, not
+  One UI Sans. Same trade-off the MiSans script made, other font.
+- No double hyphen inside the XML comments in the generated
+  `fonts.conf`: XML forbids it, fontconfig then rejects the whole
+  file and every match silently falls back to Noto.
 
 ## install-gnome-terminal-shim.sh
 
