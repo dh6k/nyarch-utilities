@@ -110,9 +110,18 @@ cat > "$FONT_CONF" <<'EOF'
       <family>Noto Serif CJK SC</family>
     </prefer>
   </alias>
+  <!-- Generic monospace must match the KDE Fixed width font
+       (CaskaydiaCove Nerd Font). KDE/Qt and kitty read their own
+       settings, but web, Electron and GTK code blocks ask
+       fontconfig for plain "monospace": with Noto Sans Mono CJK
+       first here, those apps rendered Noto while the rest of the
+       system rendered CaskaydiaCove. Noto Sans Mono CJK stays
+       behind it purely as glyph fallback for CJK, which
+       CaskaydiaCove does not cover. -->
   <alias>
     <family>monospace</family>
     <prefer>
+      <family>CaskaydiaCove Nerd Font</family>
       <family>Noto Sans Mono CJK JP</family>
       <family>Noto Sans Mono CJK KR</family>
       <family>Noto Sans Mono CJK SC</family>
@@ -189,6 +198,8 @@ for lang in ja ko zh-cn zh-tw; do
     printf '%-6s -> ' "$lang"
     fc-match "sans-serif:lang=$lang"
 done
+printf '%-6s -> ' "mono"
+fc-match "monospace"
 echo "--- Does MiSans itself claim ja/ko? (empty = falls back to Noto, expected) ---"
 echo "ja: $(fc-list :lang=ja | grep -i MiSans | head -1 || true)"
 echo "ko: $(fc-list :lang=ko | grep -i MiSans | head -1 || true)"
