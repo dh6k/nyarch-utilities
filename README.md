@@ -1229,28 +1229,47 @@ What this actually is, plainly:
 - Client mods violate Discord's Terms of Service (upstream states
   this in its README). Account risk is on whoever runs this.
 - A Phoenix update can break the loader's locators at any time. The
-  stock Phoenix launcher is left untouched as the fallback: plain
-  `discord-phoenix` runs without Equicord.
+  stock Discord launcher is left untouched as the fallback: plain
+  `discord` runs without Equicord.
 - Do not preload Sunbird into the same Phoenix alongside Equicord
   [Inference: two loaders hooking one process will step on each
-  other]. The AUR `discord-phoenix` package already patches the
-  account access gate, so Sunbird is not needed to open it.
+  other].
+- Main route since 2026-12-24: the `discord` package (Stable) with
+  Phoenix switched on in Settings > Phoenix. That package is only a
+  bootstrapper; the real Phoenix binary lives in
+  `~/.config/discord/phoenix-<version>/bin/discord-phoenix` and
+  self-updates into a new version folder. The launcher therefore runs
+  `discord` with `LD_PRELOAD` instead of pinning a versioned path, and
+  the loader only attaches when the exe is named `discord-phoenix`, so
+  it stays inert in the launcher process. [Unverified: whether the
+  `discord` launcher strips `LD_PRELOAD` when spawning Phoenix has not
+  been checked on a real Nyarch machine yet — read
+  `~/.local/share/equicord/equicord.log` after the first launch.]
+- The AUR `discord-phoenix` package is no longer the main route and
+  the script no longer installs it. An already-installed standalone
+  `discord-phoenix` binary is still used as a fallback, and
+  `--phoenix-bin` forces a specific binary.
 
 ### What it does
 
-1. Finds Discord Phoenix (PATH, `/opt/discord-phoenix/...`). If it is
-   missing, installs the AUR `discord-phoenix` package with paru/yay
-   when a helper exists; without a helper it stops and prints the
-   manual `makepkg -si` route. `--skip-phoenix` skips this step and
-   points the launcher at `/usr/bin/discord-phoenix`.
+1. Detects Phoenix in order: `--phoenix-bin`, then the `discord`
+   package (a `discord` command plus
+   `~/.config/discord/phoenix-*/bin/discord-phoenix`, newest version
+   reported, `launcher_settings.toml` distribution checked), then an
+   already-installed standalone `discord-phoenix` binary (PATH,
+   `/opt/discord-phoenix/...`). If Phoenix is missing it stops and
+   prints how to switch it on in Settings; it installs nothing.
+   `--skip-phoenix` skips detection and points the launcher at
+   `discord`.
 2. Downloads `libequicord.so` from the `devbuild` release to a temp
    file, checks it is an ELF of plausible size, then replaces
    `~/.local/share/equicord/libequicord.so` (previous copy kept as
    `libequicord.so.bak`). A failed download leaves the old lib intact.
 3. Writes launchers `~/.local/bin/discord-phoenix-equicord` and
    `~/.local/share/applications/discord-phoenix-equicord.desktop`,
-   both running `env LD_PRELOAD=<lib> <phoenix>`.
-4. Records URL, sha256, download date and Phoenix path in
+   both running `env LD_PRELOAD=<lib> <discord|phoenix>`.
+4. Records URL, sha256, download date, mode, launch command and the
+   detected Phoenix path in
    `~/.local/share/equicord/devbuild-info.txt`. Loader log:
    `~/.local/share/equicord/equicord.log`.
 
@@ -1266,9 +1285,8 @@ fish apps/install-equicord-phoenix.fish --phoenix-bin /path/to/discord-phoenix
 ```
 
 `--uninstall` keeps Equicord settings/logs in
-`~/.local/share/equicord` and keeps the `discord-phoenix` package;
-remove that separately with `sudo pacman -R discord-phoenix` if
-wanted.
+`~/.local/share/equicord` and keeps the `discord` /
+`discord-phoenix` packages.
 
 ### Update
 
@@ -1297,10 +1315,24 @@ the new lib to load.
   (lib + info + CLI/desktop launchers, wrapper passes `LD_PRELOAD`
   through), failed download keeping the old lib, and `--uninstall`
   all pass.
+- 2026-12-24: upstream `docs/architecture.md` at `main` `49b9d61`
+  states the Linux loader attaches only for an exe named
+  `discord-phoenix` / `DiscordDevelopment` (helpers and anything else
+  inheriting `LD_PRELOAD` are left alone), and that Stable/PTB/Canary
+  switched to Phoenix run from a `phoenix-<version>` folder with
+  updates named in `install-state/phoenix.toml`. Script reworked to
+  the `discord` package route and tested on this VM (fish 3.7.0, fake
+  HOME, stub `discord`/Phoenix/curl/pacman): `--check`, `--dry-run`,
+  missing-Phoenix error, package-wins-over-direct,
+  `distribution != "phoenix"` warning, `--phoenix-bin`, invalid
+  override, `--skip-phoenix`, real install (lib + info + launchers,
+  wrapper execs `discord` with `LD_PRELOAD`), reinstall keeping
+  `.bak`, and `--uninstall` all pass.
 - Not yet run on a real Nyarch machine, and Phoenix itself was a
-  stub in the VM test. Run `--dry-run` first there, then the real
+  stub in the VM tests. Run `--dry-run` first there, then the real
   install, then check `~/.local/share/equicord/equicord.log` after
-  the first launch.
+  the first launch — that log is also what settles whether the
+  `discord` launcher passes `LD_PRELOAD` through to Phoenix.
 
 ## update-ytm-rs-nightly.fish
 
