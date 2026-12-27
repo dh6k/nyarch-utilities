@@ -33,7 +33,7 @@ Small standalone utilities for Nyarch Linux (Arch-based, KDE Plasma).
 - [`apps/install-ayugram-obs.fish`](#install-ayugram-obsfish) — AyuGram Desktop from the maintainer OBS repo
 - [`apps/vsrustium-bin/PKGBUILD` and `apps/install-vsrustium.fish`](#vsrustium-bin-pkgbuild-and-install-vsrustiumfish) — VSRustium / RSCode (VS Code rebuilt in Rust) as a normal pacman package
 - [`apps/install-equicord-phoenix.fish`](#install-equicord-phoenixfish) — Equicord-2 devbuild loader for Discord Phoenix + launcher
-- [`apps/update-ytm-rs-nightly.fish`](#update-ytm-rs-nightlyfish) — ytm-rs/Aeri (newest stable or nightly) as a pacman package, straight from upstream releases
+- [`apps/update-ytm-rs-nightly.fish`](#update-ytm-rs-nightlyfish) — Aeri, formerly ytm-rs (newest stable or nightly) as a pacman package, straight from `grapedjuice/aeri` releases
 
 ## Layout
 
@@ -1336,21 +1336,27 @@ the new lib to load.
 
 ## update-ytm-rs-nightly.fish
 
-ytm-rs (now displayed as Aeri), managed by pacman instead of the
-self-updating user install in `~/.local/lib/ytm-rs`. The AUR
-`ytm-rs-nightly-bin` only moves when its maintainer bumps it by hand
-(it sat at `0.4.2nightly.20261209` while upstream was already on
-`0.4.3-nightly.20261216`). This script asks the GitHub API for the
-30 newest releases — stable and nightly alike — picks the highest
-version among those carrying a `.pkg.tar.zst` asset (compared with
-pacman's `vercmp`, not by publish date), and installs it with
-`pacman -U`, but only when it is newer than the installed package:
-it never downgrades. So stable `0.5.0` beats nightly
-`0.4.3nightly.20261220`, and a later nightly beats an older stable.
-It is the upstream binary, so Last.fm keeps working; the package's
-`pacman.txt` marker turns the app's self-updater off. The filename
-keeps its old `-nightly` suffix so existing habits and paths keep
-working.
+Aeri (formerly ytm-rs; the repo is now `grapedjuice/aeri`), managed
+by pacman instead of the self-updating user install in
+`~/.local/lib/ytm-rs`. The AUR `ytm-rs-nightly-bin` only moves when
+its maintainer bumps it by hand (it sat at `0.4.2nightly.20261209`
+while upstream was already on `0.4.3-nightly.20261216`). This script
+asks the GitHub API for the 30 newest releases — stable and nightly
+alike — picks the highest version among those carrying a
+`.pkg.tar.zst` asset (compared with pacman's `vercmp`, not by
+publish date), and installs it with `pacman -U`, but only when it is
+newer than the installed package: it never downgrades. So stable
+`0.5.1` beats nightly `0.5.1.nightly.20261226`, and a later nightly
+beats an older stable. It is the upstream binary, so Last.fm keeps
+working; the package's `pacman.txt` marker turns the app's
+self-updater off. The filename keeps its old `-nightly` suffix so
+existing habits and paths keep working.
+
+The package itself is still named `ytm-rs` even in `v0.5.1`
+(`pkgname=ytm-rs`, `pkgver=1:0.5.1-1`, binary `/usr/bin/ytm-rs`,
+desktop entry `ytm-rs.desktop` with `Name=Aeri`, registering both
+the `ytm-rs` and `aeri` URL schemes), so the script's `pacman -Q
+ytm-rs` / `pgrep ytm-rs` checks stay as they are on purpose.
 
 Settings in `~/.local/share/ytm-rs` (including the pywal
 `theme.conf`) and sign-ins in the keyring are kept. The user install
@@ -1399,3 +1405,25 @@ fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightl
   Fixed by adding `--` (also in the older installed-version parsing,
   which had the same latent bug) and by aborting when a version
   cannot be parsed instead of comparing empty strings.
+- 2026-12-27: upstream renamed the repo `grapedjuice/ytm-rs` ->
+  `grapedjuice/aeri` and shipped stable `v0.5.1` there (the old API
+  URL only still worked via GitHub's rename redirect). The script
+  now queries `grapedjuice/aeri`. The `v0.5.1` package was downloaded
+  and inspected in the VM: sha256 matches the API digest,
+  `.PKGINFO` still says `pkgname=ytm-rs` / `pkgver=1:0.5.1-1`, and
+  the desktop entry registers both `ytm-rs` and `aeri` schemes.
+  This also exposed a version-ordering trap: since the rename,
+  nightly pkgvers carry a dot before `nightly`
+  (`0.5.1.nightly.20261226`), and `vercmp` ranks a dotted alpha
+  segment above the bare version (`1.0a < 1.0 < 1.0.a`, man
+  `vercmp`), so the unpatched script picked that nightly over
+  stable `0.5.1` — and would have "upgraded" a stable install back
+  down to it. Versions are now normalised (`.nightly.` ->
+  `nightly.`) on both the candidate and installed sides before
+  comparing. Verified in the VM against the live GitHub API with
+  fish syntax checked and `vercmp`/`pacman` stubbed (the stub
+  implements the man-page ordering): installed
+  `1:0.4.3nightly.20261219-1`, `1:0.5.1.nightly.20261226-1`, and no
+  package all select `v0.5.1` stable / `aeri-0.5.1-1-x86_64.pkg.tar.zst`;
+  installed `1:0.5.1-1` reports already newest. Not yet run on the
+  real Nyarch machine — run `--dry-run` there first.

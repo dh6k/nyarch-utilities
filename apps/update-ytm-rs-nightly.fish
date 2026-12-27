@@ -1,14 +1,23 @@
 #!/usr/bin/env fish
-# ytm-rs (nay hiển thị là Aeri) qua pacman, không qua AUR:
-# AUR ytm-rs-nightly-bin chỉ cập nhật khi maintainer bump tay (từng kẹt
-# ở bản 09/12/2026 trong khi upstream đã ra nightly 16/12), còn script
-# này lấy thẳng .pkg.tar.zst từ GitHub releases rồi pacman -U. Binary
-# upstream nên Last.fm còn nguyên.
+# Aeri (trước là ytm-rs, repo grapedjuice/aeri) qua pacman, không qua
+# AUR: AUR ytm-rs-nightly-bin chỉ cập nhật khi maintainer bump tay
+# (từng kẹt ở bản 09/12/2026 trong khi upstream đã ra nightly 16/12),
+# còn script này lấy thẳng .pkg.tar.zst từ GitHub releases rồi
+# pacman -U. Binary upstream nên Last.fm còn nguyên.
+#
+# Repo đã đổi tên ytm-rs -> aeri (release v0.5.1 ngày 27/12/2026 ở
+# grapedjuice/aeri; URL cũ chỉ còn sống nhờ redirect của GitHub).
+# Nhưng package bên trong vẫn tên ytm-rs — đã kiểm tra .PKGINFO của
+# aeri-0.5.1-1-x86_64.pkg.tar.zst: pkgname=ytm-rs, pkgver=1:0.5.1-1,
+# binary /usr/bin/ytm-rs, desktop ytm-rs.desktop (Name=Aeri). Nên
+# mọi chỗ pacman -Q/pgrep/command -v dưới đây giữ nguyên ytm-rs là
+# cố ý, không phải sót khi migrate. Tên file script cũng giữ nguyên
+# để thói quen và đường dẫn cũ không gãy.
 #
 # Script xét TẤT CẢ release gần nhất, cả stable lẫn nightly, chọn bản
 # có version cao nhất (so bằng vercmp của pacman) và chỉ cài khi bản đó
-# mới hơn bản đang cài — không bao giờ downgrade. Ví dụ stable 0.5.0
-# thắng nightly 0.4.3nightly.20261220, còn nightly của đời sau lại
+# mới hơn bản đang cài — không bao giờ downgrade. Ví dụ stable 0.5.1
+# thắng nightly 0.5.1.nightly.20261226, còn nightly của đời sau lại
 # thắng stable đời trước.
 #
 # Dùng:
@@ -30,6 +39,21 @@ end
 if not command -q vercmp
     echo "Thiếu vercmp (thường có sẵn trong gói pacman)."
     exit 1
+end
+
+# Chuẩn hoá version trước khi đưa cho vercmp. Từ sau đợt đổi tên
+# Aeri, pkgver nightly đổi dạng 0.4.3nightly.<date> ->
+# 0.5.1.nightly.<date> (thêm dấu chấm trước "nightly"), mà vercmp
+# coi đoạn chữ sau dấu chấm là
+# MỚI hơn bản trần: 1.0a < 1.0 < 1.0.a (man vercmp). Không chuẩn hoá
+# thì nightly 0.5.1.nightly.20261226 thắng stable 0.5.1, và máy đã ở
+# stable lại bị "nâng cấp" ngược xuống nightly. Bỏ dấu chấm đó đi
+# (0.5.1nightly.20261226) thì nightly lại cũ hơn stable cùng đời,
+# đúng ý upstream, còn nightly đời sau (0.5.2nightly.*) vẫn thắng
+# stable đời trước. Áp cho cả version candidate lẫn version đang cài.
+function cmp_ver --argument-names v
+    set v (string replace -r -- '\.nightly\.' 'nightly.' $v)
+    string replace -r -- '\.nightly$' 'nightly' $v
 end
 
 if pgrep -x ytm-rs >/dev/null
@@ -62,7 +86,7 @@ if test -x ~/.local/lib/ytm-rs/install.sh
     end
 end
 
-set -l json (curl -fsSL "https://api.github.com/repos/grapedjuice/ytm-rs/releases?per_page=30")
+set -l json (curl -fsSL "https://api.github.com/repos/grapedjuice/aeri/releases?per_page=30")
 or begin
     echo "Không gọi được GitHub API (rate limit 60 req/giờ/IP nếu không token)."
     exit 1
@@ -96,14 +120,16 @@ end
 # Chọn bản version cao nhất theo vercmp, không theo ngày đăng: stable
 # hotfix đăng sau một nightly đời mới hơn vẫn không được thắng.
 # Version lấy từ tên asset, đúng pkgver trong package:
-#   aeri-0.5.0-1-x86_64.pkg.tar.zst                  -> 0.5.0
-#   ytm-rs-0.4.3nightly.20261218-1-x86_64.pkg.tar.zst -> 0.4.3nightly.20261218
+#   aeri-0.5.1-1-x86_64.pkg.tar.zst                      -> 0.5.1
+#   aeri-0.5.1.nightly.20261226-1-x86_64.pkg.tar.zst     -> 0.5.1.nightly.20261226
+#   ytm-rs-0.4.3nightly.20261218-1-x86_64.pkg.tar.zst    -> 0.4.3nightly.20261218
 set -l tag ""
 set -l channel ""
 set -l asset_name ""
 set -l asset_url ""
 set -l asset_digest ""
 set -l want ""
+set -l want_cmp ""
 for line in $candidates
     set -l f (string split \t -- $line)
     # Pattern bắt đầu bằng '-' phải có '--' đứng trước, không là fish
@@ -113,13 +139,15 @@ for line in $candidates
         echo "Không đọc được version từ tên asset: $f[3]"
         exit 1
     end
-    if test -z "$want"; or test (vercmp $ver $want) -gt 0
+    set -l ver_cmp (cmp_ver $ver)
+    if test -z "$want"; or test (vercmp $ver_cmp $want_cmp) -gt 0
         set tag $f[1]
         set channel $f[2]
         set asset_name $f[3]
         set asset_url $f[4]
         set asset_digest $f[5]
         set want $ver
+        set want_cmp $ver_cmp
     end
 end
 
@@ -127,8 +155,10 @@ echo "Bản mới nhất     : $tag ($channel)"
 echo "Asset            : $asset_name"
 echo "Đang cài         : "(pacman -Q ytm-rs 2>/dev/null; or echo "chưa có package ytm-rs")
 
-# Chỉ cài khi mới hơn bản đang có. vercmp hiểu 0.4.3nightly.<date> cũ
-# hơn 0.4.3 stable, và 0.5.0 mới hơn mọi 0.4.3nightly.*.
+# Chỉ cài khi mới hơn bản đang có. Sau chuẩn hoá cmp_ver, vercmp hiểu
+# nightly cũ hơn stable cùng đời (0.5.1nightly.<date> < 0.5.1) và
+# stable mới hơn mọi nightly đời trước, nên máy đang ở nightly
+# 0.5.1.nightly.* vẫn được lên stable 0.5.1 chứ không bị coi là mới hơn.
 set -l installed_q (pacman -Q ytm-rs 2>/dev/null)
 if test -n "$installed_q"
     set -l installed_ver (string split ' ' -- $installed_q)[2]
@@ -137,7 +167,7 @@ if test -n "$installed_q"
         echo "Không đọc được version đang cài từ: $installed_q"
         exit 1
     end
-    set -l cmp (vercmp $want $installed_ver)
+    set -l cmp (vercmp $want_cmp (cmp_ver $installed_ver))
     if test "$cmp" -eq 0
         echo "Đã ở bản mới nhất ($want), không cần cài lại."
         exit 0
@@ -190,5 +220,6 @@ or exit 1
 
 echo
 echo "Xong: "(pacman -Q ytm-rs)" — "(command -v ytm-rs)
-echo "Jam handler: "(xdg-mime query default x-scheme-handler/ytm-rs)
+# Desktop entry từ 0.5.x đăng ký cả hai scheme ytm-rs lẫn aeri.
+echo "Jam handler: ytm-rs -> "(xdg-mime query default x-scheme-handler/ytm-rs)", aeri -> "(xdg-mime query default x-scheme-handler/aeri)
 echo "Nhớ bật lại autostart trong Settings nếu cần, và chạy lại script này khi muốn lên bản mới."
