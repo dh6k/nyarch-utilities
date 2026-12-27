@@ -1430,5 +1430,5 @@ fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightl
   package all select `v0.5.1` stable / `aeri-0.5.1-1-x86_64.pkg.tar.zst`;
   installed `1:0.5.1-1` reports already newest. Same day on the real
   Nyarch machine, `--dry-run` with `ytm-rs 1:0.5.1nightly.20261226-1`
-  installed correctly selected `v0.5.1` stable; the real install run
-  is still the user's to do.
+  installed correctly selected `v0.5.1` stable, and the user then
+  ran the real install the same evening and reported it done.
