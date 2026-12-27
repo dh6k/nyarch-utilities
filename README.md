@@ -1413,17 +1413,22 @@ fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightl
   `.PKGINFO` still says `pkgname=ytm-rs` / `pkgver=1:0.5.1-1`, and
   the desktop entry registers both `ytm-rs` and `aeri` schemes.
   This also exposed a version-ordering trap: since the rename,
-  nightly pkgvers carry a dot before `nightly`
-  (`0.5.1.nightly.20261226`), and `vercmp` ranks a dotted alpha
-  segment above the bare version (`1.0a < 1.0 < 1.0.a`, man
-  `vercmp`), so the unpatched script picked that nightly over
-  stable `0.5.1` — and would have "upgraded" a stable install back
-  down to it. Versions are now normalised (`.nightly.` ->
-  `nightly.`) on both the candidate and installed sides before
+  nightly asset filenames carry a dot before `nightly`
+  (`aeri-0.5.1.nightly.20261226-1-...`) while the pkgver inside
+  does not (`1:0.5.1nightly.20261226-1`, checked in that package's
+  `.PKGINFO` too). The script derives candidate versions from asset
+  filenames, and `vercmp` ranks a dotted alpha segment above the
+  bare version (`1.0a < 1.0 < 1.0.a`, man `vercmp`), so the
+  unpatched script picked that nightly over stable `0.5.1` — and
+  would have "upgraded" a stable install back down to it. Versions
+  are now normalised (`.nightly.` -> `nightly.`, matching the real
+  pkgver) on both the candidate and installed sides before
   comparing. Verified in the VM against the live GitHub API with
   fish syntax checked and `vercmp`/`pacman` stubbed (the stub
   implements the man-page ordering): installed
-  `1:0.4.3nightly.20261219-1`, `1:0.5.1.nightly.20261226-1`, and no
+  `1:0.4.3nightly.20261219-1`, `1:0.5.1nightly.20261226-1`, and no
   package all select `v0.5.1` stable / `aeri-0.5.1-1-x86_64.pkg.tar.zst`;
-  installed `1:0.5.1-1` reports already newest. Not yet run on the
-  real Nyarch machine — run `--dry-run` there first.
+  installed `1:0.5.1-1` reports already newest. Same day on the real
+  Nyarch machine, `--dry-run` with `ytm-rs 1:0.5.1nightly.20261226-1`
+  installed correctly selected `v0.5.1` stable; the real install run
+  is still the user's to do.

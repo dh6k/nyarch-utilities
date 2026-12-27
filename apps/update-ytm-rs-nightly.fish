@@ -42,15 +42,17 @@ if not command -q vercmp
 end
 
 # Chuẩn hoá version trước khi đưa cho vercmp. Từ sau đợt đổi tên
-# Aeri, pkgver nightly đổi dạng 0.4.3nightly.<date> ->
-# 0.5.1.nightly.<date> (thêm dấu chấm trước "nightly"), mà vercmp
-# coi đoạn chữ sau dấu chấm là
-# MỚI hơn bản trần: 1.0a < 1.0 < 1.0.a (man vercmp). Không chuẩn hoá
-# thì nightly 0.5.1.nightly.20261226 thắng stable 0.5.1, và máy đã ở
-# stable lại bị "nâng cấp" ngược xuống nightly. Bỏ dấu chấm đó đi
-# (0.5.1nightly.20261226) thì nightly lại cũ hơn stable cùng đời,
-# đúng ý upstream, còn nightly đời sau (0.5.2nightly.*) vẫn thắng
-# stable đời trước. Áp cho cả version candidate lẫn version đang cài.
+# Aeri, TÊN ASSET nightly có dấu chấm trước "nightly"
+# (aeri-0.5.1.nightly.20261226-1-...) trong khi pkgver thật bên
+# trong package thì không (1:0.5.1nightly.20261226-1, đã kiểm tra
+# .PKGINFO). Script lấy version candidate từ tên asset, mà vercmp
+# coi đoạn chữ sau dấu chấm là MỚI hơn bản trần:
+# 1.0a < 1.0 < 1.0.a (man vercmp). Không chuẩn hoá thì candidate
+# 0.5.1.nightly.20261226 thắng stable 0.5.1, và máy đã ở stable lại
+# bị "nâng cấp" ngược xuống nightly. Bỏ dấu chấm đó đi cho khớp
+# pkgver thật (0.5.1nightly.20261226) thì nightly lại cũ hơn stable
+# cùng đời, còn nightly đời sau (0.5.2nightly.*) vẫn thắng stable
+# đời trước. Áp cho cả version candidate lẫn version đang cài.
 function cmp_ver --argument-names v
     set v (string replace -r -- '\.nightly\.' 'nightly.' $v)
     string replace -r -- '\.nightly$' 'nightly' $v
@@ -158,7 +160,7 @@ echo "Đang cài         : "(pacman -Q ytm-rs 2>/dev/null; or echo "chưa có pa
 # Chỉ cài khi mới hơn bản đang có. Sau chuẩn hoá cmp_ver, vercmp hiểu
 # nightly cũ hơn stable cùng đời (0.5.1nightly.<date> < 0.5.1) và
 # stable mới hơn mọi nightly đời trước, nên máy đang ở nightly
-# 0.5.1.nightly.* vẫn được lên stable 0.5.1 chứ không bị coi là mới hơn.
+# 0.5.1nightly.* vẫn được lên stable 0.5.1 chứ không bị coi là mới hơn.
 set -l installed_q (pacman -Q ytm-rs 2>/dev/null)
 if test -n "$installed_q"
     set -l installed_ver (string split ' ' -- $installed_q)[2]
