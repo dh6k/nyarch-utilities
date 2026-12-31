@@ -19,6 +19,15 @@
 #        paru|yay|pikaur|trizen -Sua  ->  append --noconfirm
 #        pacman -Syu                  ->  append --noconfirm
 #        flatpak update               ->  append -y
+#   4. with --after-update '<cmd>' (or the --with-aeri shortcut), chains
+#      <cmd> with && after every known update command above — Arch,
+#      AUR and Flatpak buttons alike — so e.g. the Aeri updater script
+#      (apps/update-ytm-rs-nightly.fish, a pacman package upstream
+#      releases directly, invisible to all three) rides along with
+#      whichever update the user clicks. && means <cmd> is skipped if
+#      the main update fails. If the command already contains <cmd>
+#      (e.g. chained by hand in Nyarch Updater's System Update Command
+#      setting), it is not chained twice — pick one place, not both.
 #
 # Idempotent: re-running just overwrites the same file.
 # Needs sudo (writes to /usr/local/bin).
@@ -29,21 +38,28 @@
 set -u
 
 SHIM_PATH="/usr/local/bin/gnome-terminal"
-TERMINAL="konsole"
+TERMINAL=""
 AUTO_ACCEPT=1
 DRY_RUN=0
 UNINSTALL=0
+EXTRA_CMD=""
+AERI_CMD='fish ~/nyarch-utilities/apps/update-ytm-rs-nightly.fish'
 
 usage() {
     cat <<EOF
 Usage: $0 [OPTIONS]
 
 Options:
-  --terminal <kitty|konsole>  Terminal the shim execs (default: konsole)
+  --terminal <kitty|konsole>  Terminal the shim execs (default: keep the
+                              existing shim's terminal, else konsole)
   --kitty                     Shortcut for --terminal kitty
   --konsole                   Shortcut for --terminal konsole
   --no-auto-accept            Plain pass-through shim, no --noconfirm/-y rewrite
   --auto-accept               Rewrite known update commands (default)
+  --after-update <cmd>        Chain <cmd> with && after every known update
+                              command (Arch -Syu, AUR helper -Sua/-Syu,
+                              flatpak update); skipped if that update fails
+  --with-aeri                 Shortcut for --after-update '$AERI_CMD'
   --dry-run                   Print the shim that would be installed, change nothing
   --uninstall                 Remove the shim (only if it is ours, see below)
   -h, --help                  Show this help
@@ -52,6 +68,8 @@ Examples:
   $0                                  # konsole + auto-accept (unchanged default)
   $0 --terminal kitty                 # kitty + auto-accept
   $0 --kitty --no-auto-accept         # kitty, plain pass-through
+  $0 --with-aeri                      # Aeri updater rides along with every update
+  $0 --after-update 'fish ~/x.fish'   # any command rides along instead
   $0 --dry-run --terminal kitty       # preview the kitty shim without installing
   $0 --uninstall                      # remove /usr/local/bin/gnome-terminal
 
@@ -94,6 +112,26 @@ build_shim() {
         printf '%s\n' '                   <<<"${args[2]}")"'
         printf '%s\n' 'fi'
     fi
+    if [[ -n "$EXTRA_CMD" ]]; then
+        # Single-quote the command for the generated shim.
+        local extra_sq=${EXTRA_CMD//\'/\'\\\'\'}
+        printf '%s\n' "# Extra command chained with && after known Nyarch Updater update"
+        printf '%s\n' "# commands (Arch -Syu, AUR helper -Sua/-Syu, flatpak update):"
+        printf '%s\n' "#   $EXTRA_CMD"
+        printf '%s\n' "extra_cmd='$extra_sq'"
+        printf '%s\n' 'if [[ "${args[0]}" == "bash" && "${args[1]}" == "-c" && -n "${args[2]:-}" \'
+        printf '%s\n' '      && "${args[2]}" =~ ((pacman|paru|yay|pikaur|trizen)[[:space:]]+-(Syu|Sua)|flatpak[[:space:]]+update) \'
+        printf '%s\n' '      && "${args[2]}" != *"$extra_cmd"* ]]; then'
+        printf '%s\n' '    # Arch/Flatpak scripts end with "; echo Done ...; read _": chain'
+        printf '%s\n' '    # before that pause so the extra output stays readable. AUR'
+        printf '%s\n' '    # scripts have no pause, so append one.'
+        printf '%s\n' '    if [[ "${args[2]}" == *"; echo Done"* ]]; then'
+        printf '%s\n' '        args[2]="${args[2]/; echo Done/ \&\& $extra_cmd ; echo Done}"'
+        printf '%s\n' '    else'
+        printf '%s\n' '        args[2]="${args[2]} && $extra_cmd ; echo Done - Press enter to exit; read _"'
+        printf '%s\n' '    fi'
+        printf '%s\n' 'fi'
+    fi
     printf '%s\n' "$exec_line"
 }
 
@@ -108,6 +146,11 @@ while [[ $# -gt 0 ]]; do
         --konsole) TERMINAL="konsole"; shift ;;
         --no-auto-accept) AUTO_ACCEPT=0; shift ;;
         --auto-accept)    AUTO_ACCEPT=1; shift ;;
+        --after-update)
+            [[ $# -ge 2 ]] || { echo "error: --after-update needs a command" >&2; exit 2; }
+            EXTRA_CMD="$2"; shift 2 ;;
+        --after-update=*) EXTRA_CMD="${1#--after-update=}"; shift ;;
+        --with-aeri) EXTRA_CMD="$AERI_CMD"; shift ;;
         --dry-run)  DRY_RUN=1; shift ;;
         --uninstall) UNINSTALL=1; shift ;;
         -h|--help) usage; exit 0 ;;
@@ -117,6 +160,17 @@ while [[ $# -gt 0 ]]; do
             exit 2 ;;
     esac
 done
+
+# No --terminal given: keep the existing shim's terminal on reinstall
+# (so adding e.g. --with-aeri cannot silently flip kitty back to
+# konsole), defaulting to konsole for a fresh install.
+if [[ -z "$TERMINAL" ]]; then
+    if grep -q 'gnome-terminal -> kitty compatibility shim' "$SHIM_PATH" 2>/dev/null; then
+        TERMINAL="kitty"
+    else
+        TERMINAL="konsole"
+    fi
+fi
 
 if [[ "$TERMINAL" != "kitty" && "$TERMINAL" != "konsole" ]]; then
     echo "error: --terminal must be kitty or konsole, got: $TERMINAL" >&2
@@ -149,4 +203,4 @@ fi
 
 build_shim | sudo tee "$SHIM_PATH" >/dev/null
 sudo chmod 755 "$SHIM_PATH"
-echo "installed: $SHIM_PATH (terminal=$TERMINAL, auto-accept=$([ "$AUTO_ACCEPT" == "1" ] && echo on || echo off))"
+echo "installed: $SHIM_PATH (terminal=$TERMINAL, auto-accept=$([ "$AUTO_ACCEPT" == "1" ] && echo on || echo off)${EXTRA_CMD:+, after-update: $EXTRA_CMD})"

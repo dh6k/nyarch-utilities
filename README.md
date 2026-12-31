@@ -655,6 +655,20 @@ auto-accept prompts:
 
 Anything else passes through untouched.
 
+With `--after-update '<cmd>'` the shim additionally chains `<cmd>` with
+`&&` after every known update command — Arch, AUR and Flatpak buttons
+alike — so something none of the three knows about can ride along with
+whichever update you click. The motivating case is Aeri
+(`apps/update-ytm-rs-nightly.fish`): a pacman package released directly
+by upstream, invisible to Arch/AUR/Flatpak updates. `--with-aeri` is
+the shortcut for exactly that. `&&` means the extra command is skipped
+if the main update fails; on Arch/Flatpak it is chained before the
+`; echo Done ...; read _` pause so its output stays readable, and on
+AUR (which has no pause) one is appended. If the update command
+already contains `<cmd>` — e.g. you chained it by hand in Nyarch
+Updater's System Update Command setting — it is not chained twice;
+pick one place, not both.
+
 ### Usage
 
 ```bash
@@ -662,12 +676,16 @@ chmod +x system/install-gnome-terminal-shim.sh
 ./system/install-gnome-terminal-shim.sh                       # konsole + auto-accept (default, unchanged)
 ./system/install-gnome-terminal-shim.sh --terminal kitty     # kitty + auto-accept
 ./system/install-gnome-terminal-shim.sh --kitty --no-auto-accept  # kitty, plain pass-through
+./system/install-gnome-terminal-shim.sh --with-aeri          # Aeri updater rides along with every update
+./system/install-gnome-terminal-shim.sh --after-update 'fish ~/x.fish'  # any command instead
 ./system/install-gnome-terminal-shim.sh --dry-run --terminal kitty  # preview the shim, change nothing
 ./system/install-gnome-terminal-shim.sh --uninstall          # remove the shim
 ```
 
-Options: `--terminal <kitty|konsole>` (also `--kitty` / `--konsole` shortcuts),
-`--no-auto-accept` / `--auto-accept`, `--dry-run`, `--uninstall`, `-h` / `--help`.
+Options: `--terminal <kitty|konsole>` (also `--kitty` / `--konsole` shortcuts;
+omitted on reinstall, the existing shim's terminal is kept),
+`--no-auto-accept` / `--auto-accept`, `--after-update <cmd>` / `--with-aeri`,
+`--dry-run`, `--uninstall`, `-h` / `--help`.
 
 ### Notes
 
@@ -686,6 +704,19 @@ Options: `--terminal <kitty|konsole>` (also `--kitty` / `--konsole` shortcuts),
 - Kitty variant verified on the VM only with stub terminals (argv translation
   + `--noconfirm`/`-y` rewrite pass for both kitty and konsole); not yet run
   against the real Nyarch Updater on a Nyarch machine.
+- 2026-12-31: `--after-update` / `--with-aeri` added so the Aeri updater
+  rides along with the Arch, AUR and Flatpak buttons alike, plus
+  keep-existing-terminal on reinstall. Verified on the VM with stub
+  kitty/konsole against the exact command shapes in NyarchUpdater's
+  source (`window.js`: `sudo pacman -Syu ; echo Done...`,
+  `sudo flatpak update ; echo Done...`; `aur.js`: bare `paru -Sua`):
+  all three get `&& fish ~/nyarch-utilities/apps/update-ytm-rs-nightly.fish`
+  chained (before the Done pause, or with a pause appended for AUR),
+  an already-chained System Update Command is not chained twice,
+  unrelated commands pass through untouched, `--no-auto-accept` and a
+  custom `--after-update` containing a quote both work, and reinstall
+  without `--terminal` keeps kitty. Not yet installed/run on the real
+  Nyarch machine.
 
 ## install-doh.sh
 
@@ -1373,6 +1404,13 @@ fish apps/update-ytm-rs-nightly.fish --dry-run --migrate  # preview
 fish apps/update-ytm-rs-nightly.fish --migrate            # first switch
 fish apps/update-ytm-rs-nightly.fish                      # newest stable/nightly
 ```
+
+To have it ride along with Nyarch Updater instead of running it by
+hand, install the gnome-terminal shim with `--with-aeri` (see
+[install-gnome-terminal-shim.sh](#install-gnome-terminal-shimsh)):
+the script then runs after the Arch, AUR and Flatpak update buttons
+alike. Close Aeri before updating, or the script reports it running
+and skips.
 
 ### Verified
 
